@@ -1,0 +1,11 @@
+---
+Date: 2026-11-30
+Model/Tool: DeepSeek V4.1 Flash 1017, Windows (win32), opencode
+Command: subagent({ sessionID: "ses_dd549f1aaffe6H9ZiVg6U9fYsE", prompt: "..." })  # follow-up to running subagent, omitting agent + description
+Output: {"error":{"type":"tool.execution","message":"Invalid arguments for tool \"subagent\":\n- agent: Missing key\n- description: Missing key\n- Arguments provided: {\"sessionID\": \"...\", \"prompt\": \"...\"}"}}
+Expected: Follow-up message delivered to the existing subagent session, continuing it without restarting.
+---
+
+---
+FIXED: 2026-11-30 - Also pass `agent` and `description` when calling subagent with a sessionID for a follow-up; both are required even though the session already exists. Retried with agent: "general", description: "FaithTech Manila chapter deep dive", and the call was accepted.
+---
