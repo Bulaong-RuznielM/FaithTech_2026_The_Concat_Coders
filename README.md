@@ -10,8 +10,8 @@ FaithTech is a global community that brings together technologists and people of
 |---|---|
 | **Event** | FaithTech Metro Manila Hackathon 2026 |
 | **Team** | The Concat Coders |
-| **Event details** | _Add date, venue and theme once confirmed_ |
-| **Team members** | _Add names and roles_ |
+| **Event details** | 11/30/2026,  BlankSpace CoWorking & Events, 2F LPAN Building, Block 1, Lot 16, Gil Fernando Ave., Cor. Lark St., New Marikina Subd., Brgy. Sta. Elena, 1800 Marikina City, Philippines|
+| **Team members** | Aguilar, Cayril C., Baluyot, Jhaynie A., Bulaon, Ruzniel M., Lorilla, Lorencs James G., Pacho, Girom Kenji R.|
 | **Challenge / problem statement** | _Add the challenge the project addresses_ |
 
 ## Project
