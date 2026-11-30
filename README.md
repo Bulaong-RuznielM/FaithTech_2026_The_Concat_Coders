@@ -53,4 +53,7 @@ cd FaithTech_2026_The_Concat_Coders
 
 ## License
 
-_To be decided._
+This project is licensed under the MIT License.
+Copyright (c) 2026 The Concat Coders.
+
+See the LICENSE file for the full [LICENSE](LICENSE) text.
