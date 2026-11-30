@@ -33,8 +33,13 @@ All sections use auto-layout at a 1440px desktop width. Edit copy on the templat
 _Add setup and run instructions once the stack is chosen._
 
 ```bash
-git clone <repo-url>
+git clone https://github.com/Bulaong-RuznielM/FaithTech_2026_The_Concat_Coders.git
 cd FaithTech_2026_The_Concat_Coders
+```
+
+* P.S. If we are using python, try to use uv manager instead of global installed python.
+```txt
+https://docs.astral.sh/uv/getting-started/installation/
 ```
 
 ## Repository Structure
