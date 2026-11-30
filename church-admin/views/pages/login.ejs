@@ -1,0 +1,37 @@
+<%- include('../layouts/auth_start') %>
+
+<%- include('../layouts/partials/flash') %>
+
+<h1 class="auth-title">Welcome back</h1>
+<p class="auth-sub">Log in to the <%= churchName %> admin workspace.</p>
+
+<% if (error) { %>
+  <div class="form-error" role="alert"><%= error %></div>
+<% } %>
+
+<form class="form" method="post" action="/login">
+  <input type="hidden" name="next" value="<%= next %>">
+  <label class="field">
+    <span>Email</span>
+    <input type="email" name="email" value="<%= old.email %>" autocomplete="email" required autofocus>
+  </label>
+  <label class="field">
+    <span>Password</span>
+    <input type="password" name="password" autocomplete="current-password" required>
+  </label>
+  <button class="btn btn-primary btn-block" type="submit">Log in</button>
+</form>
+
+<div class="auth-divider"><span>or</span></div>
+
+<form method="post" action="/demo-login">
+  <button class="btn btn-secondary btn-block" type="submit"><%- icon('check', 16) %> Use the demo workspace</button>
+</form>
+
+<p class="demo-hint">
+  Demo login: <strong><%= demoEmail %></strong> / <strong><%= demoPassword %></strong>
+</p>
+
+<p class="auth-switch">New here? <a href="/signup">Create a workspace</a></p>
+
+<%- include('../layouts/auth_end') %>

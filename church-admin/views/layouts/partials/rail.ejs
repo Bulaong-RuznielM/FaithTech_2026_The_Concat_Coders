@@ -1,0 +1,66 @@
+<aside class="rail" aria-label="Workspace rail">
+  <div class="rail-head">
+    <p class="eyebrow">YOUR WORKSPACE</p>
+    <h2 class="rail-title">Today, <%= fmt.fmtStamp(new Date().toISOString()) %></h2>
+  </div>
+
+  <section class="rail-section" aria-labelledby="rail-ann">
+    <div class="rail-head-row">
+      <h3 id="rail-ann">Announcements</h3>
+      <a class="rail-link" href="/app/announcements">View all <%- icon('arrow', 14) %></a>
+    </div>
+    <% if (!latestAnnouncements.length) { %>
+      <p class="rail-empty">No announcements yet.</p>
+    <% } %>
+    <% latestAnnouncements.forEach((a) => { %>
+      <a class="announce-row" href="/app/announcements">
+        <span class="announce-strip" aria-hidden="true"></span>
+        <span class="announce-body">
+          <strong><%= a.title %></strong>
+          <small><%= a.status === 'published' ? 'Published' : 'Draft' %> <%= fmt.relative(a.published_at || a.created_at) %> · <%= a.author_name %></small>
+        </span>
+      </a>
+    <% }) %>
+  </section>
+
+  <section class="rail-section" aria-labelledby="rail-dates">
+    <div class="rail-head-row">
+      <h3 id="rail-dates">Dates &amp; upcoming events</h3>
+      <a class="rail-link" href="/app/calendar">Full calendar <%- icon('arrow', 14) %></a>
+    </div>
+    <% if (!upcomingList.length) { %>
+      <p class="rail-empty">Nothing scheduled yet.</p>
+    <% } %>
+    <% upcomingList.forEach((ev) => { %>
+      <a class="event-row" href="/app/events/<%= ev.id %>">
+        <span class="date-chip"><small><%= fmt.fmtWeekday(ev.starts_at).slice(0, 3) %></small><strong><%= fmt.fmtDayNum(ev.starts_at) %></strong></span>
+        <span class="event-row-body">
+          <strong><%= ev.title %></strong>
+          <small><%= fmt.fmtTime(ev.starts_at) %> · <%= ev.room || ev.location %></small>
+        </span>
+      </a>
+    <% }) %>
+    <a class="rail-cta" href="/app/calendar"><%- icon('calendar', 18) %> Open full calendar</a>
+  </section>
+
+  <section class="rail-section" aria-labelledby="rail-notes">
+    <div class="rail-head-row">
+      <h3 id="rail-notes">Notes</h3>
+      <a class="rail-link" href="/app/notes">Private <%- icon('arrow', 14) %></a>
+    </div>
+    <div class="note-card">
+      <% if (!notes.length) { %>
+        <p class="rail-empty">Jot down anything you need to remember.</p>
+      <% } %>
+      <% notes.forEach((n) => { %>
+        <p class="note-line"><%= n.body %></p>
+      <% }) %>
+      <form class="note-add" method="post" action="/app/notes" data-quick-note>
+        <label class="sr-only" for="rail-note">Add a note</label>
+        <input id="rail-note" name="body" type="text" placeholder="Add a note" maxlength="500" autocomplete="off">
+        <button class="icon-btn" type="submit" aria-label="Save note"><%- icon('plus', 16) %></button>
+      </form>
+      <p class="note-status" role="status" aria-live="polite" data-note-status></p>
+    </div>
+  </section>
+</aside>

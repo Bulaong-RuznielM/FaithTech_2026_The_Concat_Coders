@@ -1,0 +1,46 @@
+<%- include('../layouts/base_start') %>
+
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Notes</h1>
+    <p class="page-sub">A private scratchpad. Only you can see these.</p>
+  </div>
+</div>
+
+<section class="panel narrow" aria-labelledby="composer-head">
+  <h2 id="composer-head">Write a note</h2>
+  <form class="form" method="post" action="/app/notes">
+    <label class="field">
+      <span class="sr-only">Note</span>
+      <textarea name="body" rows="3" maxlength="500" required placeholder="Call the youth leader about Friday setup"></textarea>
+    </label>
+    <div class="form-row">
+      <button class="btn btn-primary" type="submit"><%- icon('plus', 16) %> Save note</button>
+      <span class="caption">Up to 500 characters. Notes are saved to your account.</span>
+    </div>
+  </form>
+</section>
+
+<% if (!notes.length) { %>
+  <div class="empty-state">
+    <%- icon('edit', 28) %>
+    <h3>No notes yet</h3>
+    <p>Write your first note above. Today's schedule is a good start.</p>
+  </div>
+<% } else { %>
+  <div class="note-grid">
+    <% notes.forEach((n) => { %>
+      <article class="note-item">
+        <p><%= n.body %></p>
+        <div class="note-foot">
+          <small><%= fmt.relative(n.created_at) %></small>
+          <form method="post" action="/app/notes/<%= n.id %>/delete" data-confirm="Delete this note?">
+            <button class="icon-btn danger sm" type="submit" aria-label="Delete note: <%= n.body.slice(0, 40) %>"><%- icon('trash', 14) %></button>
+          </form>
+        </div>
+      </article>
+    <% }) %>
+  </div>
+<% } %>
+
+<%- include('../layouts/base_end') %>

@@ -1,0 +1,76 @@
+<%- include('../layouts/base_start') %>
+
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Calendar</h1>
+    <p class="page-sub">Times shown in your local timezone. The church runs on PHT (UTC+8).</p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-primary" href="/app/events"><%- icon('calendar', 16) %> View all events</a>
+  </div>
+</div>
+
+<div class="calendar-layout">
+  <div class="calendar-main">
+    <div class="calendar-toolbar">
+      <a class="icon-btn" href="/app/calendar?month=<%= prevMonth %>" aria-label="Previous month"><%- icon('chevleft', 18) %></a>
+      <h2 class="calendar-month"><%= monthLabel %></h2>
+      <a class="icon-btn" href="/app/calendar?month=<%= nextMonth %>" aria-label="Next month"><%- icon('chevright', 18) %></a>
+      <a class="btn btn-ghost btn-sm calendar-today" href="/app/calendar">Today</a>
+    </div>
+
+    <div class="calendar-weekdays" aria-hidden="true">
+      <% weekdayNames.forEach((d) => { %><span><%= d %></span><% }) %>
+    </div>
+
+    <div class="calendar-grid" role="grid" aria-label="<%= monthLabel %>">
+      <% weeks.forEach((week) => { %>
+        <div class="calendar-week" role="row">
+          <% week.forEach((day) => { %>
+            <% if (!day) { %>
+              <span class="calendar-cell is-empty" role="gridcell"></span>
+            <% } else { %>
+              <a class="calendar-cell <%= day.isToday ? 'is-today' : '' %> <%= selectedDay === day.key ? 'is-selected' : '' %> <%= day.count ? 'has-events' : '' %>"
+                 role="gridcell"
+                 href="/app/calendar?month=<%= monthKey %>&day=<%= day.key %>"
+                 aria-label="<%= day.key %><%= day.count ? ', ' + day.count + ' events' : '' %>">
+                <span class="calendar-day"><%= day.day %></span>
+                <% if (day.count) { %>
+                  <span class="calendar-dots" aria-hidden="true">
+                    <% for (let i = 0; i < Math.min(day.count, 3); i++) { %><i></i><% } %>
+                  </span>
+                  <span class="calendar-count"><%= day.count %> event<%= day.count === 1 ? '' : 's' %></span>
+                <% } %>
+              </a>
+            <% } %>
+          <% }) %>
+        </div>
+      <% }) %>
+    </div>
+  </div>
+
+  <aside class="agenda" aria-labelledby="agenda-head">
+    <p class="eyebrow">SELECTED DAY</p>
+    <h2 id="agenda-head" class="agenda-title"><%= selectedLabel || 'Pick a day' %></h2>
+
+    <% if (!agenda.length) { %>
+      <div class="empty-state compact">
+        <%- icon('calendar', 24) %>
+        <h3>Nothing scheduled</h3>
+        <p>Choose another day or add an event.</p>
+      </div>
+    <% } %>
+    <% agenda.forEach((ev) => { %>
+      <a class="agenda-event" href="/app/events/<%= ev.id %>">
+        <strong><%= ev.title %></strong>
+        <small><%= fmt.fmtTime(ev.starts_at) %> – <%= fmt.fmtTime(ev.ends_at) %> · <%= ev.room || ev.location %></small>
+        <small class="accent-text" data-utc="<%= ev.starts_at %>" data-local>Converts to your local time</small>
+      </a>
+    <% }) %>
+
+    <a class="btn btn-primary btn-block" href="/app/events#new"><%- icon('plus', 16) %> Add event</a>
+    <p class="caption">All times automatically convert to the viewer's local timezone.</p>
+  </aside>
+</div>
+
+<%- include('../layouts/base_end') %>

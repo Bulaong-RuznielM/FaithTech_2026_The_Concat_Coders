@@ -1,0 +1,81 @@
+﻿<%- include('../layouts/base_start') %>
+
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Events</h1>
+    <p class="page-sub">Services, midweek gatherings and one-off events.</p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-primary" href="/app/calendar"><%- icon('calendar', 16) %> Calendar view</a>
+  </div>
+</div>
+
+<details class="panel add-panel" id="new">
+  <summary><span class="add-summary"><%- icon('plus', 16) %> Add event</span></summary>
+  <form class="form add-form" method="post" action="/app/events">
+    <div class="field-row">
+      <label class="field"><span>Title</span><input type="text" name="title" maxlength="160" required placeholder="e.g. Sunday Service"></label>
+      <label class="field"><span>Category</span>
+        <select name="category">
+          <option>Service</option><option>Youth</option><option>Prayer</option>
+          <option>Meeting</option><option>Training</option><option>Outreach</option>
+        </select>
+      </label>
+    </div>
+    <div class="field-row three-col">
+      <label class="field"><span>Date</span><input type="date" name="date" required></label>
+      <label class="field"><span>Starts (PHT)</span><input type="time" name="start" value="09:00" required></label>
+      <label class="field"><span>Ends (PHT)</span><input type="time" name="end" value="11:00"></label>
+    </div>
+    <div class="field-row">
+      <label class="field"><span>Location</span><input type="text" name="location" maxlength="120" placeholder="Main Auditorium"></label>
+      <label class="field"><span>Room</span><input type="text" name="room" maxlength="80" placeholder="Ground floor"></label>
+    </div>
+    <div class="field-row">
+      <label class="field"><span>Capacity</span><input type="number" name="capacity" min="0" value="0"></label>
+      <label class="field"><span>Notes</span><input type="text" name="description" maxlength="2000" placeholder="Short description"></label>
+    </div>
+    <button class="btn btn-primary" type="submit"><%- icon('plus', 16) %> Add to calendar</button>
+  </form>
+</details>
+
+<form class="toolbar" method="get" action="/app/events" role="search">
+  <div class="tabs" role="tablist" aria-label="Event scope">
+    <a class="tab <%= listScope === 'upcoming' ? 'is-active' : '' %>" href="/app/events?scope=upcoming" role="tab" aria-selected="<%= listScope === 'upcoming' %>">Upcoming</a>
+    <a class="tab <%= listScope === 'past' ? 'is-active' : '' %>" href="/app/events?scope=past" role="tab" aria-selected="<%= listScope === 'past' %>">Past</a>
+  </div>
+  <label class="search-field">
+    <%- icon('search', 16) %>
+    <input type="search" name="q" value="<%= q %>" placeholder="Search events" aria-label="Search events">
+  </label>
+  <input type="hidden" name="scope" value="<%= listScope %>">
+  <button class="btn btn-secondary" type="submit">Search</button>
+</form>
+
+<% if (!events.length) { %>
+  <div class="empty-state">
+    <%- icon('calendar', 28) %>
+    <h3>No events found</h3>
+    <p>Try a different search or check the other tab.</p>
+  </div>
+<% } else { %>
+  <div class="event-list">
+    <% events.forEach((ev) => { %>
+      <a class="event-card horizontal" href="/app/events/<%= ev.id %>">
+        <span class="event-cover small" aria-hidden="true"><span class="event-cover-tag"><%= ev.category %></span></span>
+        <span class="event-card-body">
+          <span class="event-top">
+            <span class="date-chip"><small><%= fmt.fmtWeekday(ev.starts_at).slice(0, 3) %></small><strong><%= fmt.fmtDayNum(ev.starts_at) %></strong></span>
+            <% if (ev.attendance) { %><span class="badge badge-neutral"><%= ev.attendance %> attended</span><% } %>
+          </span>
+          <strong class="event-title"><%= ev.title %></strong>
+          <span class="event-meta"><%= fmt.fmtDate(ev.starts_at) %> · <%= fmt.fmtTime(ev.starts_at) %> – <%= fmt.fmtTime(ev.ends_at) %> · <%= ev.room || ev.location %></span>
+        </span>
+        <span class="event-arrow" aria-hidden="true"><%- icon('arrow', 18) %></span>
+      </a>
+    <% }) %>
+  </div>
+<% } %>
+
+<%- include('../layouts/base_end') %>
+

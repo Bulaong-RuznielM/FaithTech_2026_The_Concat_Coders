@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> · <%= churchName %></title>
+  <meta name="description" content="An error occurred in the <%= churchName %> admin workspace.">
+  <meta name="theme-color" content="#1A1410">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Righteous&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <script src="/js/theme.js" defer></script>
+</head>
+<body class="auth-body">
+  <main class="auth-shell">
+    <a class="brand auth-brand" href="/">
+      <span class="brand-mark" aria-hidden="true">B</span>
+      <span class="brand-text"><strong><%= churchName %></strong><small>Admin workspace</small></span>
+    </a>
+    <div class="auth-card not-found">
+      <p class="eyebrow">ERROR</p>
+      <h1 class="auth-title">Something went wrong</h1>
+      <p class="auth-sub"><%= message %></p>
+      <% if (user) { %>
+        <a class="btn btn-primary btn-block" href="/app">Back to dashboard</a>
+      <% } else { %>
+        <a class="btn btn-primary btn-block" href="/login">Log in</a>
+      <% } %>
+      <a class="btn btn-ghost btn-block" href="/">Go to the landing page</a>
+    </div>
+    <p class="auth-foot">Built for FaithTech Metro Manila 2026.</p>
+  </main>
+</body>
+</html>

@@ -1,0 +1,41 @@
+<%- include('../layouts/base_start') %>
+
+<a class="back-link" href="/app/members"><%- icon('chevleft', 16) %> Back to members</a>
+
+<div class="profile-head">
+  <span class="avatar xl" aria-hidden="true"><%= initials(member.name) %></span>
+  <div>
+    <h1 class="page-title"><%= member.name %></h1>
+    <p class="page-sub"><%= member.role %> · <%= member.group_name %></p>
+  </div>
+  <span class="badge <%= member.status === 'active' ? 'badge-live' : 'badge-neutral' %>"><% if (member.status === 'active') { %><span class="dot"></span><% } %><%= member.status %></span>
+</div>
+
+<div class="detail-grid">
+  <section class="panel" aria-labelledby="contact-head">
+    <h2 id="contact-head">Contact</h2>
+    <dl class="detail-list">
+      <div><dt><%- icon('mail', 16) %> Email</dt><dd><%= member.email || '—' %></dd></div>
+      <div><dt><%- icon('phone', 16) %> Phone</dt><dd><%= member.phone || '—' %></dd></div>
+      <div><dt><%- icon('calendar', 16) %> Joined</dt><dd><%= fmt.fmtDateYear(member.joined_at) %></dd></div>
+    </dl>
+  </section>
+
+  <section class="panel" aria-labelledby="served-head">
+    <h2 id="served-head">Serving history</h2>
+    <% if (!served.length) { %>
+      <p class="muted">Not assigned to any event yet.</p>
+    <% } else { %>
+      <ul class="simple-list">
+        <% served.forEach((ev) => { %>
+          <li>
+            <a href="/app/events/<%= ev.id %>"><strong><%= ev.title %></strong></a>
+            <small><%= fmt.fmtDate(ev.starts_at) %> · <%= ev.role %></small>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+  </section>
+</div>
+
+<%- include('../layouts/base_end') %>

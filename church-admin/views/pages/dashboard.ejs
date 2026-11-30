@@ -1,0 +1,89 @@
+<%- include('../layouts/base_start') %>
+
+<div class="page-head">
+  <div>
+    <p class="eyebrow"><%= fmt.fmtDate(new Date().toISOString()) %></p>
+    <h1 class="page-title"><%= fmt.greeting() %>, <%= user.name.split(' ')[0] %></h1>
+    <p class="page-sub">Here is what is happening at <%= churchName %> this week.</p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-primary" href="/app/announcements#new"><%- icon('bell', 16) %> New announcement</a>
+    <a class="btn btn-secondary" href="/app/events#new"><%- icon('calendar', 16) %> Schedule event</a>
+    <a class="btn btn-secondary" href="/app/members#new"><%- icon('users', 16) %> Add member</a>
+  </div>
+</div>
+
+<div class="dashboard-grid">
+  <div class="dashboard-main">
+    <section class="section" aria-labelledby="upcoming-head">
+      <div class="section-head">
+        <h2 id="upcoming-head">Upcoming this week</h2>
+        <div class="arrows">
+          <button class="icon-btn" type="button" data-carousel-prev aria-label="Previous events"><%- icon('chevleft', 16) %></button>
+          <button class="icon-btn" type="button" data-carousel-next aria-label="Next events"><%- icon('chevright', 16) %></button>
+        </div>
+      </div>
+
+      <% if (!nextEvents.length) { %>
+        <div class="empty-state">
+          <%- icon('calendar', 28) %>
+          <h3>Nothing scheduled yet</h3>
+          <p>Create your first event from the calendar to see it here.</p>
+          <a class="btn btn-secondary" href="/app/calendar">Open calendar</a>
+        </div>
+      <% } else { %>
+        <div class="card-row" data-carousel>
+          <% nextEvents.forEach((ev) => { %>
+            <a class="event-card" href="/app/events/<%= ev.id %>">
+              <span class="event-cover" aria-hidden="true">
+                <span class="event-cover-tag"><%= ev.category %></span>
+              </span>
+              <span class="event-card-body">
+                <span class="event-top">
+                  <span class="date-chip"><small><%= fmt.fmtWeekday(ev.starts_at).slice(0, 3) %></small><strong><%= fmt.fmtDayNum(ev.starts_at) %></strong></span>
+                </span>
+                <strong class="event-title"><%= ev.title %></strong>
+                <span class="event-meta"><%= fmt.fmtTime(ev.starts_at) %> – <%= fmt.fmtTime(ev.ends_at) %> · <%= ev.room || ev.location %></span>
+                <span class="event-meta muted">Times shown in PHT · adjusts to your timezone</span>
+              </span>
+            </a>
+          <% }) %>
+        </div>
+      <% } %>
+    </section>
+
+    <section class="stats-row" aria-label="Workspace stats">
+      <div class="stat-card">
+        <p class="eyebrow">MEMBERSHIP</p>
+        <p class="stat-value"><%= stats.members.toLocaleString() %></p>
+        <p class="stat-delta"><%= stats.activeMembers %> active</p>
+      </div>
+      <div class="stat-card">
+        <p class="eyebrow">SUNDAY ATTENDANCE</p>
+        <p class="stat-value"><%= stats.attendance.toLocaleString() %></p>
+        <p class="stat-delta">Average of the last 4 services</p>
+      </div>
+      <div class="stat-card">
+        <p class="eyebrow">VOLUNTEERS SCHEDULED</p>
+        <p class="stat-value"><%= stats.volunteers.toLocaleString() %></p>
+        <p class="stat-delta"><%= stats.upcomingEvents %> events upcoming</p>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="tasks-head">
+      <div class="section-head">
+        <h2 id="tasks-head">Open tasks</h2>
+        <a class="rail-link" href="/app/tasks">All tasks <%- icon('arrow', 14) %></a>
+      </div>
+      <a class="mini-task-card" href="/app/tasks">
+        <span class="mini-task-count"><%= taskCounts.open %></span>
+        <span><strong>Tasks need attention</strong><small><%= taskCounts.done %> completed so far</small></span>
+        <%- icon('arrow', 18) %>
+      </a>
+    </section>
+  </div>
+
+  <%- include('../layouts/partials/rail') %>
+</div>
+
+<%- include('../layouts/base_end') %>

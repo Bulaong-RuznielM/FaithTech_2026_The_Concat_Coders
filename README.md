@@ -12,41 +12,73 @@ FaithTech is a global community that brings together technologists and people of
 | **Team** | The Concat Coders |
 | **Event details** | 11/30/2026,  BlankSpace CoWorking & Events, 2F LPAN Building, Block 1, Lot 16, Gil Fernando Ave., Cor. Lark St., New Marikina Subd., Brgy. Sta. Elena, 1800 Marikina City, Philippines|
 | **Team members** | Aguilar, Cayril C., Baluyot, Jhaynie A., Bulaon, Ruzniel M., Lorilla, Lorencs James G., Pacho, Girom Kenji R.|
-| **Challenge / problem statement** | _Add the challenge the project addresses_ |
+| **Challenge / problem statement** | Small church teams run on spreadsheets, group chats and memory: member records, service schedules, announcements and follow-ups live in different places. Build one calm, accessible workspace that fits the weekly rhythm of church ministry. |
 
 ## Project
 
-_Add a short description of what we are building, who it is for, and the problem it solves._
+**Bayanihan Church Admin** is a working church administration dashboard built for church staff and volunteers: one calm workspace for members, services, announcements, tasks and personal notes.
+
+The demo follows a fictional Metro Manila church, **Bayanihan Bible Church**, and its admin Sarah Cruz. The problem it addresses is the everyday admin load carried by small church teams: member records in spreadsheets, service schedules in group chats, announcements scattered across threads, and follow-ups remembered in someone's head. The app brings those into one place with a fast, readable interface that works on a laptop in the church office.
+
+**Stack:** Node.js (built-in `node:sqlite`), Express, EJS, plain CSS and JavaScript. No build step. SQLite stores the data locally in `church-admin/data/church.db`.
+
+**Highlights**
+
+- Multi-page app with a local SQLite database and seeded demo content.
+- Mock authentication with real cookie sessions and scrypt-hashed passwords: landing, sign up, log in, demo login.
+- Dashboard, calendar with a selected-day agenda, events and volunteer rosters, member directory, announcements, tasks and private notes.
+- Dark mode first, full light mode, both driven by design tokens ported from the Penpot mockup.
+- Event times stored in UTC, shown in PHT and converted to the viewer's local timezone in the browser.
+- One command to reseed the demo, and a route smoke test (`npm run smoke`).
 
 ## Design
 
 Early wireframes are built in **Penpot**, using a reusable component kit rather than one-off screens.
 
+- **`Design System` page**: the FaithTech UI tokens in dark and light, type scale, spacing and component states.
+- **`UI Mockups` page**: five 1440x900 screens (dashboard with the sidebar open and collapsed, full calendar, event detail, light mode).
 - **`Wireframe Template` page**: ready-made pages to duplicate and fill in (`Template / Landing Page`, `Template / Blank Page`).
 - **`Wireframe Kit` page**: master components (Nav Bar, Hero, Features Section, Content Split, CTA Banner, Contact Form, Footer, Feature Card, Section Header, Button, Input Field, Image and Icon placeholders).
-- **Shared styles**: the `Wireframe` color palette and the Work Sans type scale (H1–H3, Body, Small, Button, Label).
 
-All sections use auto-layout at a 1440px desktop width. Edit copy on the template pages; edit structure on the Kit page. Changes to a master component propagate to every instance.
+All screens use auto-layout at a 1440px desktop width. Edit copy on the template pages; edit structure on the Kit page. Changes to a master component propagate to every instance.
 
 ## Getting Started
 
-_Add setup and run instructions once the stack is chosen._
+Requirements: **Node 22.5+** (the app uses the built-in `node:sqlite` module; tested on Node 26).
 
 ```bash
 git clone https://github.com/Bulaong-RuznielM/FaithTech_2026_The_Concat_Coders.git
-cd FaithTech_2026_The_Concat_Coders
+cd FaithTech_2026_The_Concat_Coders/church-admin
+npm install
+npm run seed
+npm start
 ```
 
-* P.S. If we are using python, try to use uv manager instead of global installed python.
-```txt
-https://docs.astral.sh/uv/getting-started/installation/
-```
+Open <http://localhost:3000> and choose **Use the demo workspace**, or log in with `sarah@bayanihan.church` / `demo1234`.
+
+| Command | What it does |
+|---|---|
+| `npm start` | Run the app on port 3000 |
+| `npm run dev` | Run with `node --watch` |
+| `npm run seed` | Seed only if the demo workspace is missing |
+| `npm run reset` | Rebuild the demo workspace with fresh dates (other workspaces are kept) |
+| `npm run smoke` | Route smoke test against a running server |
+
+See [`church-admin/README.md`](church-admin/README.md) for the architecture, editing guide, demo script and limitations.
 
 ## Repository Structure
 
 ```
 .
 ├── README.md
+├── AGENTS.md
+├── SIM.md                  # Shared failure log
+├── church-admin/           # The demo application
+│   ├── server/             # Express app, auth, SQLite, services, routes
+│   ├── views/              # EJS layouts and pages
+│   ├── public/             # CSS design system and browser scripts
+│   ├── scripts/smoke.js    # Route smoke test
+│   └── README.md           # App documentation
 └── ...
 ```
 

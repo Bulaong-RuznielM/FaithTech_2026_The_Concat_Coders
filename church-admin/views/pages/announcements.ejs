@@ -1,0 +1,76 @@
+<%- include('../layouts/base_start') %>
+
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Announcements</h1>
+    <p class="page-sub"><%= counts.published || 0 %> published · <%= counts.drafts || 0 %> drafts</p>
+  </div>
+</div>
+
+<div class="split-layout">
+  <details class="panel sticky add-panel" id="new">
+    <summary><span class="add-summary"><%- icon('plus', 16) %> New announcement</span></summary>
+    <form class="form" method="post" action="/app/announcements">
+      <label class="field">
+        <span>Title</span>
+        <input type="text" name="title" maxlength="140" required placeholder="e.g. Youth Night moved to Friday">
+      </label>
+      <label class="field">
+        <span>Message</span>
+        <textarea name="body" rows="5" maxlength="4000" required placeholder="What does the church need to know?"></textarea>
+      </label>
+      <label class="field">
+        <span>Status</span>
+        <select name="status">
+          <option value="draft">Draft</option>
+          <option value="published">Publish now</option>
+        </select>
+      </label>
+      <label class="checkbox"><input type="checkbox" name="pinned" value="1"> Pin to the top</label>
+      <button class="btn btn-primary btn-block" type="submit"><%- icon('plus', 16) %> Save announcement</button>
+    </form>
+  </details>
+
+  <div class="stack">
+    <h2 class="sr-only">Announcement list</h2>
+    <div class="tabs" role="tablist" aria-label="Announcement filter">
+      <a class="tab <%= filter === '' ? 'is-active' : '' %>" href="/app/announcements" role="tab" aria-selected="<%= filter === '' %>">All</a>
+      <a class="tab <%= filter === 'published' ? 'is-active' : '' %>" href="/app/announcements?status=published" role="tab" aria-selected="<%= filter === 'published' %>">Published</a>
+      <a class="tab <%= filter === 'draft' ? 'is-active' : '' %>" href="/app/announcements?status=draft" role="tab" aria-selected="<%= filter === 'draft' %>">Drafts</a>
+    </div>
+
+    <% if (!announcements.length) { %>
+      <div class="empty-state">
+        <%- icon('megaphone', 28) %>
+        <h3>Nothing here yet</h3>
+        <p>Create your first announcement with the form.</p>
+      </div>
+    <% } %>
+
+    <% announcements.forEach((a) => { %>
+      <article class="announce-card <%= a.status === 'draft' ? 'is-draft' : '' %>">
+        <div class="announce-card-head">
+          <div>
+            <h3><%= a.title %></h3>
+            <p class="caption"><%= a.author_name %> · <%= fmt.relative(a.published_at || a.created_at) %></p>
+          </div>
+          <div class="badge-row">
+            <% if (a.pinned) { %><span class="badge badge-orange">Pinned</span><% } %>
+            <span class="badge <%= a.status === 'published' ? 'badge-live' : 'badge-neutral' %>"><% if (a.status === 'published') { %><span class="dot"></span><% } %><%= a.status %></span>
+          </div>
+        </div>
+        <p class="announce-text"><%= a.body %></p>
+        <div class="card-actions">
+          <% if (a.status === 'draft') { %>
+            <form method="post" action="/app/announcements/<%= a.id %>/publish"><button class="btn btn-secondary btn-sm" type="submit"><%- icon('check', 14) %> Publish</button></form>
+          <% } %>
+          <form method="post" action="/app/announcements/<%= a.id %>/delete" data-confirm="Delete this announcement?">
+            <button class="btn btn-ghost btn-sm danger" type="submit" aria-label="Delete announcement: <%= a.title %>"><%- icon('trash', 14) %> Delete</button>
+          </form>
+        </div>
+      </article>
+    <% }) %>
+  </div>
+</div>
+
+<%- include('../layouts/base_end') %>

@@ -1,0 +1,38 @@
+<aside class="sidebar" id="sidebar" aria-label="Main navigation">
+  <a class="brand" href="/app">
+    <span class="brand-mark" aria-hidden="true">B</span>
+    <span class="brand-text">
+      <strong><%= churchName %></strong>
+      <small>Admin workspace</small>
+    </span>
+  </a>
+
+  <nav class="nav" aria-label="Sections">
+    <a class="nav-item <%= active === 'dashboard' ? 'is-active' : '' %>" href="/app" <%= active === 'dashboard' ? 'aria-current="page"' : '' %>>
+      <%- icon('home', 20) %><span>Dashboard</span>
+    </a>
+    <a class="nav-item <%= active === 'members' ? 'is-active' : '' %>" href="/app/members" <%= active === 'members' ? 'aria-current="page"' : '' %>>
+      <%- icon('users', 20) %><span>Members</span>
+    </a>
+    <a class="nav-item <%= active === 'calendar' ? 'is-active' : '' %>" href="/app/calendar" <%= active === 'calendar' ? 'aria-current="page"' : '' %>>
+      <%- icon('calendar', 20) %><span>Calendar</span>
+    </a>
+    <a class="nav-item <%= active === 'announcements' ? 'is-active' : '' %>" href="/app/announcements" <%= active === 'announcements' ? 'aria-current="page"' : '' %>>
+      <%- icon('megaphone', 20) %><span>Announcements</span>
+    </a>
+    <a class="nav-item <%= active === 'tasks' ? 'is-active' : '' %>" href="/app/tasks" <%= active === 'tasks' ? 'aria-current="page"' : '' %>>
+      <%- icon('notebook', 20) %><span>Tasks</span>
+    </a>
+    <a class="nav-item <%= active === 'notes' ? 'is-active' : '' %>" href="/app/notes" <%= active === 'notes' ? 'aria-current="page"' : '' %>>
+      <%- icon('edit', 20) %><span>Notes</span>
+    </a>
+  </nav>
+
+  <div class="sidebar-foot">
+    <div class="sidebar-user">
+      <span class="avatar" aria-hidden="true"><%= initials(user.name) %></span>
+      <span class="user-meta"><strong><%= user.name %></strong><small><%= user.email %></small></span>
+    </div>
+  </div>
+</aside>
+<div class="sidebar-scrim" data-close-sidebar hidden></div>

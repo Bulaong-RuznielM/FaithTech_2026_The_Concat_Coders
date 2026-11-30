@@ -1,0 +1,36 @@
+const path = require('node:path');
+
+function loadEnv() {
+  try {
+    const fs = require('node:fs');
+    const file = path.join(__dirname, '..', '.env');
+    if (!fs.existsSync(file)) return;
+    for (const line of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {
+      const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
+      if (!m || process.env[m[1]] !== undefined) continue;
+      let value = m[2].trim();
+      if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+        value = value.slice(1, -1);
+      } else {
+        value = value.replace(/\s+#.*$/, '').trim();
+      }
+      process.env[m[1]] = value;
+    }
+  } catch {
+    // .env is optional
+  }
+}
+loadEnv();
+
+const port = Number(process.env.PORT || 3000);
+const sessionHours = Number(process.env.SESSION_HOURS || 12);
+
+module.exports = {
+  port: Number.isFinite(port) && port > 0 && port < 65536 ? port : 3000,
+  churchName: process.env.CHURCH_NAME || 'Bayanihan Bible Church',
+  sessionHours: Number.isFinite(sessionHours) && sessionHours > 0 ? sessionHours : 12,
+  dbFile: path.join(__dirname, '..', 'data', 'church.db'),
+  demoEmail: 'sarah@bayanihan.church',
+  demoPassword: 'demo1234',
+  timezone: 'Asia/Manila',
+};

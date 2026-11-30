@@ -1,0 +1,78 @@
+/* Tokens ported from the Penpot "FaithTech UI" design system. Dark is primary. */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1A1410;
+  --surface: #221A15;
+  --card: #2C221C;
+  --elevated: #3A2C24;
+  --fg: #F7EDE6;
+  --muted: #B8A79B;
+  --border: #3A2C24;
+  --primary: #FB923C;
+  --primary-text: #FB923C;
+  --on-primary: #1C1209;
+  --accent: #2563EB;
+  --on-accent: #FFFFFF;
+  --success: #34D399;
+  --success-text: #34D399;
+  --danger: #F87171;
+  --field-border: #7A6353;
+  --cover-1: #4A362A;
+  --cover-2: #2C221C;
+  --ring: #FB923C;
+  --scrim: rgba(0, 0, 0, 0.6);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #FFF7ED;
+  --surface: #FFFFFF;
+  --card: #FFFFFF;
+  --elevated: #FDF4F0;
+  --fg: #0F172A;
+  --muted: #556070;
+  --border: #FCEAE1;
+  --primary: #EA580C;
+  --primary-text: #C2410C;
+  --on-primary: #000000;
+  --accent: #2563EB;
+  --on-accent: #FFFFFF;
+  --success: #16A34A;
+  --success-text: #15803D;
+  --danger: #DC2626;
+  --field-border: #B5765C;
+  --cover-1: #F0C4A8;
+  --cover-2: #FDF3EA;
+  --ring: #EA580C;
+  --scrim: rgba(15, 23, 42, 0.45);
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.08);
+  --shadow-md: 0 12px 32px rgba(15, 23, 42, 0.12);
+}
+
+:root {
+  --font-display: "Righteous", "Poppins", system-ui, sans-serif;
+  --font-body: "Poppins", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 32px;
+  --space-6: 48px;
+  --space-7: 64px;
+
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  --sidebar-w: 264px;
+  --rail-w: 360px;
+  --topbar-h: 68px;
+
+  --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --dur: 200ms;
+}

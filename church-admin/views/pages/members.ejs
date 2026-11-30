@@ -1,0 +1,98 @@
+<%- include('../layouts/base_start') %>
+
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Members</h1>
+    <p class="page-sub">Everyone in the <%= churchName %> directory.</p>
+  </div>
+</div>
+
+<div class="stats-row three" aria-label="Member stats">
+  <div class="stat-card"><p class="eyebrow">TOTAL MEMBERS</p><p class="stat-value"><%= counts.total || 0 %></p><p class="stat-delta">Across every group</p></div>
+  <div class="stat-card"><p class="eyebrow">ACTIVE</p><p class="stat-value"><%= counts.active || 0 %></p><p class="stat-delta">Currently attending</p></div>
+  <div class="stat-card"><p class="eyebrow">VOLUNTEERS</p><p class="stat-value"><%= counts.volunteers || 0 %></p><p class="stat-delta">Serving on a team</p></div>
+</div>
+
+<details class="panel add-panel" id="new">
+  <summary><span class="add-summary"><%- icon('plus', 16) %> Add member</span></summary>
+  <form class="form add-form" method="post" action="/app/members">
+    <div class="field-row">
+      <label class="field"><span>Name</span><input type="text" name="name" maxlength="100" required placeholder="e.g. Maria Santos"></label>
+      <label class="field"><span>Email</span><input type="email" name="email" maxlength="120" placeholder="name@example.com"></label>
+    </div>
+    <div class="field-row">
+      <label class="field"><span>Phone</span><input type="text" name="phone" maxlength="40" placeholder="0917 000 0000"></label>
+      <label class="field"><span>Group</span>
+        <select name="group">
+          <option value="">Choose a group</option>
+          <% groups.forEach((g) => { %><option value="<%= g.group_name %>"><%= g.group_name %></option><% }) %>
+          <option value="General">General</option>
+        </select>
+      </label>
+    </div>
+    <div class="field-row">
+      <label class="field"><span>Role</span>
+        <select name="role"><option>Member</option><option>Volunteer</option><option>Leader</option></select>
+      </label>
+      <div class="field add-submit"><span>&nbsp;</span><button class="btn btn-primary" type="submit"><%- icon('plus', 16) %> Add to directory</button></div>
+    </div>
+  </form>
+</details>
+
+<form class="toolbar wrap" method="get" action="/app/members" role="search">
+  <label class="search-field grow">
+    <%- icon('search', 16) %>
+    <input type="search" name="q" value="<%= q %>" placeholder="Search by name, email or role" aria-label="Search members">
+  </label>
+  <label class="select-field">
+    <span class="sr-only">Group</span>
+    <select name="group">
+      <option value="">All groups</option>
+      <% groups.forEach((g) => { %><option value="<%= g.group_name %>" <%= group === g.group_name ? 'selected' : '' %>><%= g.group_name %> (<%= g.total %>)</option><% }) %>
+    </select>
+  </label>
+  <label class="select-field">
+    <span class="sr-only">Status</span>
+    <select name="status">
+      <option value="">Any status</option>
+      <option value="active" <%= status === 'active' ? 'selected' : '' %>>Active</option>
+      <option value="inactive" <%= status === 'inactive' ? 'selected' : '' %>>Inactive</option>
+    </select>
+  </label>
+  <button class="btn btn-secondary" type="submit">Filter</button>
+</form>
+
+<% if (!members.length) { %>
+  <div class="empty-state">
+    <%- icon('users', 28) %>
+    <h2>No members match</h2>
+    <p>Clear the filters or try a different search.</p>
+    <a class="btn btn-secondary" href="/app/members">Clear filters</a>
+  </div>
+<% } else { %>
+  <div class="table-card">
+    <table class="data-table">
+      <thead>
+        <tr><th scope="col">Name</th><th scope="col">Group</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Joined</th></tr>
+      </thead>
+      <tbody>
+        <% members.forEach((m) => { %>
+          <tr>
+            <td>
+              <a class="person" href="/app/members/<%= m.id %>">
+                <span class="avatar sm" aria-hidden="true"><%= initials(m.name) %></span>
+                <span class="user-meta"><strong><%= m.name %></strong><small><%= m.email || 'No email on file' %></small></span>
+              </a>
+            </td>
+            <td><%= m.group_name %></td>
+            <td><%= m.role %></td>
+            <td><span class="badge <%= m.status === 'active' ? 'badge-live' : 'badge-neutral' %>"><% if (m.status === 'active') { %><span class="dot"></span><% } %><%= m.status %></span></td>
+            <td class="muted nowrap"><%= fmt.fmtDateYear(m.joined_at) %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+<% } %>
+
+<%- include('../layouts/base_end') %>

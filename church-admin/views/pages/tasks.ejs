@@ -1,0 +1,77 @@
+<%- include('../layouts/base_start') %>
+
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Tasks</h1>
+    <p class="page-sub"><%= counts.open %> open · <%= counts.done %> done</p>
+  </div>
+</div>
+
+<div class="split-layout">
+  <details class="panel sticky add-panel" id="new">
+    <summary><span class="add-summary"><%- icon('plus', 16) %> New task</span></summary>
+    <form class="form" method="post" action="/app/tasks">
+      <label class="field">
+        <span>Task</span>
+        <input type="text" name="title" maxlength="200" required placeholder="e.g. Call the youth leader">
+      </label>
+      <label class="field">
+        <span>Assignee</span>
+        <input type="text" name="assignee" maxlength="80" placeholder="Who owns it?">
+      </label>
+      <label class="field">
+        <span>Due date</span>
+        <input type="date" name="due">
+      </label>
+      <label class="field">
+        <span>Priority</span>
+        <select name="priority">
+          <option value="normal">Normal</option>
+          <option value="high">High</option>
+          <option value="low">Low</option>
+        </select>
+      </label>
+      <button class="btn btn-primary btn-block" type="submit"><%- icon('plus', 16) %> Add task</button>
+    </form>
+  </details>
+
+  <div class="stack">
+    <h2 class="sr-only">Task list</h2>
+    <div class="tabs" role="tablist" aria-label="Task filter">
+      <a class="tab <%= show === 'open' ? 'is-active' : '' %>" href="/app/tasks?show=open" role="tab" aria-selected="<%= show === 'open' %>">Open</a>
+      <a class="tab <%= show === 'done' ? 'is-active' : '' %>" href="/app/tasks?show=done" role="tab" aria-selected="<%= show === 'done' %>">Done</a>
+      <a class="tab <%= show === 'all' ? 'is-active' : '' %>" href="/app/tasks?show=all" role="tab" aria-selected="<%= show === 'all' %>">All</a>
+    </div>
+
+    <% if (!tasks.length) { %>
+      <div class="empty-state">
+        <%- icon('check', 28) %>
+        <h3>Nothing here</h3>
+        <p>Add a task with the form to get started.</p>
+      </div>
+    <% } %>
+
+    <ul class="task-list">
+      <% tasks.forEach((t) => { %>
+        <li class="task-row <%= t.done ? 'is-done' : '' %>">
+          <form method="post" action="/app/tasks/<%= t.id %>/toggle">
+            <button class="task-check <%= t.done ? 'is-checked' : '' %>" type="submit" aria-label="<%= t.done ? 'Mark as open' : 'Mark as done' %>: <%= t.title %>"><% if (t.done) { %><%- icon('check', 14) %><% } %></button>
+          </form>
+          <div class="task-body">
+            <strong><%= t.title %></strong>
+            <small>
+              <% if (t.assignee_name) { %><%= t.assignee_name %><% } else { %>Unassigned<% } %>
+              <% if (t.due_at) { %> · due <%= fmt.fmtDateShort(t.due_at) %><% } %>
+              · <span class="priority priority-<%= t.priority %>"><%= t.priority %></span>
+            </small>
+          </div>
+          <form method="post" action="/app/tasks/<%= t.id %>/delete" data-confirm="Delete this task?">
+            <button class="icon-btn danger" type="submit" aria-label="Delete task: <%= t.title %>"><%- icon('trash', 16) %></button>
+          </form>
+        </li>
+      <% }) %>
+    </ul>
+  </div>
+</div>
+
+<%- include('../layouts/base_end') %>

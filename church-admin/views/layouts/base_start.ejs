@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> · <%= churchName %></title>
+  <meta name="description" content="<%= churchName %> admin workspace for members, services, announcements, tasks and notes.">
+  <meta name="theme-color" content="#1A1410">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Righteous&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <script src="/js/theme.js" defer></script>
+  <script src="/js/timezone.js" defer></script>
+  <script src="/js/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="app-shell">
+    <%- include('partials/sidebar') %>
+    <div class="app-main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn menu-btn" id="menu-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="sidebar">
+            <%- icon('grid', 18) %>
+          </button>
+          <p class="crumb"><span class="muted"><%= churchName %></span><span class="sep">/</span><strong><%= title %></strong></p>
+        </div>
+        <div class="topbar-right">
+          <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="Toggle dark mode" aria-pressed="true" title="Switch to light mode">
+            <%- icon('moon', 18, 'for-dark') %><%- icon('sun', 18, 'for-light') %>
+          </button>
+          <span class="user-chip">
+            <span class="avatar" aria-hidden="true"><%= initials(user.name) %></span>
+            <span class="user-meta"><strong><%= user.name %></strong><small><%= user.role %></small></span>
+          </span>
+          <form method="post" action="/logout">
+            <button class="icon-btn" type="submit" aria-label="Log out" title="Log out"><%- icon('logout', 18) %></button>
+          </form>
+        </div>
+      </header>
+      <main id="main" class="page">
+        <%- include('partials/flash') %>

@@ -1,0 +1,67 @@
+<%- include('../layouts/base_start') %>
+
+<a class="back-link" href="/app/events"><%- icon('chevleft', 16) %> Back to events</a>
+
+<div class="detail-hero">
+  <div class="detail-hero-copy">
+    <div class="event-top">
+      <div class="inline-group">
+        <span class="date-chip large"><small><%= fmt.fmtWeekday(event.starts_at).slice(0, 3) %></small><strong><%= fmt.fmtDayNum(event.starts_at) %></strong></span>
+        <span class="tag"><%= event.category %></span>
+      </div>
+      <div class="inline-group">
+        <% if (isPast) { %><span class="badge badge-neutral">Past event</span><% } else { %><span class="badge badge-live"><span class="dot"></span>Upcoming</span><% } %>
+      </div>
+    </div>
+    <h1 class="page-title"><%= event.title %></h1>
+    <p class="page-sub"><%= event.description || 'No description yet.' %></p>
+  </div>
+</div>
+
+<div class="detail-grid">
+  <section class="panel" aria-labelledby="details-head">
+    <h2 id="details-head">Event details</h2>
+    <dl class="detail-list">
+      <div>
+        <dt><%- icon('clock', 16) %> Date and time</dt>
+        <dd>
+          <%= fmt.fmtDate(event.starts_at) %> · <%= fmt.fmtTime(event.starts_at) %> – <%= fmt.fmtTime(event.ends_at) %> PHT
+          <small class="accent-text" data-utc="<%= event.starts_at %>" data-local>Converts to your local timezone</small>
+        </dd>
+      </div>
+      <div>
+        <dt><%- icon('pin', 16) %> Location</dt>
+        <dd><%= event.location %><%= event.room ? ' · ' + event.room : '' %></dd>
+      </div>
+      <div>
+        <dt><%- icon('users', 16) %> Capacity</dt>
+        <dd><%= event.capacity ? event.capacity + ' seats' : 'No limit set' %></dd>
+      </div>
+      <% if (event.attendance) { %>
+        <div>
+          <dt><%- icon('check', 16) %> Attendance</dt>
+          <dd><%= event.attendance %> people</dd>
+        </div>
+      <% } %>
+    </dl>
+  </section>
+
+  <section class="panel" aria-labelledby="team-head">
+    <h2 id="team-head">Volunteer roster</h2>
+    <% if (!event.volunteers.length) { %>
+      <p class="muted">No volunteers assigned yet.</p>
+    <% } else { %>
+      <ul class="roster">
+        <% event.volunteers.forEach((m) => { %>
+          <li>
+            <span class="avatar sm" aria-hidden="true"><%= initials(m.name) %></span>
+            <span class="user-meta"><strong><%= m.name %></strong><small><%= m.role %><%= m.role !== m.group_name ? ' · ' + m.group_name : '' %></small></span>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+    <a class="btn btn-secondary btn-block" href="/app/members"><%- icon('users', 16) %> Manage volunteers</a>
+  </section>
+</div>
+
+<%- include('../layouts/base_end') %>

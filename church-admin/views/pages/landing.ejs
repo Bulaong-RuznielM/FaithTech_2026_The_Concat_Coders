@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= churchName %> · Church admin, simplified</title>
+  <meta name="description" content="Bayanihan Church Admin is one calm workspace for members, services, announcements and tasks. Built for the FaithTech Metro Manila 2026 hackathon.">
+  <meta name="theme-color" content="#1A1410">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Righteous&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <script src="/js/theme.js" defer></script>
+</head>
+<body class="landing">
+  <header class="landing-nav">
+    <a class="brand" href="/">
+      <span class="brand-mark" aria-hidden="true">B</span>
+      <span class="brand-text"><strong><%= churchName %></strong><small>Admin workspace</small></span>
+    </a>
+    <nav class="landing-nav-links" aria-label="Account">
+      <% if (user) { %>
+        <a class="btn btn-primary btn-sm" href="/app">Open dashboard <%- icon('arrow', 16) %></a>
+      <% } else { %>
+        <a class="btn btn-ghost btn-sm" href="/login">Log in</a>
+        <a class="btn btn-primary btn-sm" href="/signup">Create account</a>
+      <% } %>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">FAITHTECH METRO MANILA 2026</p>
+        <h1 class="hero-title">Church admin,<br><span class="accent-text">simplified.</span></h1>
+        <p class="hero-sub">One calm workspace for the people, services and announcements that keep a church running. Built for admins who would rather shepherd people than chase spreadsheets.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="/signup">Create your workspace <%- icon('arrow', 16) %></a>
+          <a class="btn btn-secondary" href="/login">Use the demo workspace</a>
+        </div>
+        <dl class="hero-stats">
+          <div><dt>Members</dt><dd><%= publicStats ? publicStats.members : '—' %></dd></div>
+          <div><dt>Upcoming events</dt><dd><%= publicStats ? publicStats.upcoming : '—' %></dd></div>
+          <div><dt>Volunteers scheduled</dt><dd><%= publicStats ? publicStats.volunteers : '—' %></dd></div>
+        </dl>
+        <p class="hero-stats-note">Live from the seeded demo workspace</p>
+      </div>
+
+      <div class="hero-preview" aria-hidden="true">
+        <div class="preview-shell">
+          <div class="preview-side">
+            <span class="preview-logo"></span>
+            <span class="preview-nav is-active"></span>
+            <span class="preview-nav"></span>
+            <span class="preview-nav"></span>
+            <span class="preview-nav"></span>
+          </div>
+          <div class="preview-main">
+            <span class="preview-line w-40"></span>
+            <span class="preview-line w-70 tall"></span>
+            <span class="preview-line w-55"></span>
+            <div class="preview-cards">
+              <span class="preview-card"><i></i></span>
+              <span class="preview-card"><i></i></span>
+            </div>
+            <div class="preview-stats">
+              <span></span><span></span><span></span>
+            </div>
+          </div>
+          <div class="preview-rail">
+            <span class="preview-line w-60"></span>
+            <span class="preview-line w-80"></span>
+            <span class="preview-line w-70"></span>
+            <span class="preview-line w-80"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="landing-section" aria-labelledby="features-head">
+      <p class="eyebrow">EVERYTHING IN ONE PLACE</p>
+      <h2 id="features-head" class="landing-heading">Built around the weekly rhythm of a church</h2>
+      <div class="feature-grid">
+        <article class="feature-card">
+          <span class="feature-icon"><%- icon('users', 20) %></span>
+          <h3>Member directory</h3>
+          <p>Search everyone by name, group or role. See who is active and who is serving.</p>
+        </article>
+        <article class="feature-card">
+          <span class="feature-icon"><%- icon('calendar', 20) %></span>
+          <h3>Services and events</h3>
+          <p>Plan Sunday services, youth nights and outreach. Every time converts to the viewer's timezone.</p>
+        </article>
+        <article class="feature-card">
+          <span class="feature-icon"><%- icon('megaphone', 20) %></span>
+          <h3>Announcements</h3>
+          <p>Draft, pin and publish what the congregation needs to know, without group chats.</p>
+        </article>
+        <article class="feature-card">
+          <span class="feature-icon"><%- icon('notebook', 20) %></span>
+          <h3>Tasks and notes</h3>
+          <p>Keep the follow-ups visible and a private scratchpad for the week.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="landing-band">
+      <div>
+        <h2 class="landing-heading">Ready for Sunday?</h2>
+        <p class="page-sub">Start with the demo workspace and swap in your own church in minutes.</p>
+      </div>
+      <a class="btn btn-primary" href="/signup">Create your workspace <%- icon('arrow', 16) %></a>
+    </section>
+  </main>
+
+  <footer class="landing-foot">
+    <span><%= churchName %> · Demo</span>
+    <span>FaithTech Metro Manila 2026 · The Concat Coders</span>
+  </footer>
+</body>
+</html>
