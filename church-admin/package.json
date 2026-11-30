@@ -6,6 +6,7 @@
   "main": "server/app.js",
   "scripts": {
     "start": "node server/app.js",
+    "host": "node scripts/host.js",
     "dev": "node --watch server/app.js",
     "seed": "node server/db/seed.js",
     "reset": "node server/db/seed.js --reset",

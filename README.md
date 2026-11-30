@@ -59,12 +59,13 @@ Open <http://localhost:3000> and choose **Use the demo workspace**, or log in wi
 | Command | What it does |
 |---|---|
 | `npm start` | Run the app on port 3000 |
+| `npm run host` | Start on the local network and print the URL to share |
 | `npm run dev` | Run with `node --watch` |
 | `npm run seed` | Seed only if the demo workspace is missing |
 | `npm run reset` | Rebuild the demo workspace with fresh dates (other workspaces are kept) |
 | `npm run smoke` | Route smoke test against a running server |
 
-See [`church-admin/README.md`](church-admin/README.md) for the architecture, editing guide, demo script and limitations.
+See [`church-admin/README.md`](church-admin/README.md) for the architecture, editing guide, demo script, **venue WiFi hosting instructions** and limitations.
 
 ## Repository Structure
 

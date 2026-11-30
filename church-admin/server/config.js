@@ -26,10 +26,11 @@ const port = Number(process.env.PORT || 3000);
 const sessionHours = Number(process.env.SESSION_HOURS || 12);
 
 module.exports = {
+  host: process.env.HOST || '0.0.0.0',
   port: Number.isFinite(port) && port > 0 && port < 65536 ? port : 3000,
   churchName: process.env.CHURCH_NAME || 'Bayanihan Bible Church',
   sessionHours: Number.isFinite(sessionHours) && sessionHours > 0 ? sessionHours : 12,
-  dbFile: path.join(__dirname, '..', 'data', 'church.db'),
+  dbFile: process.env.DB_FILE || path.join(__dirname, '..', 'data', 'church.db'),
   demoEmail: 'sarah@bayanihan.church',
   demoPassword: 'demo1234',
   timezone: 'Asia/Manila',

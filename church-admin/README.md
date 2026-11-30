@@ -22,11 +22,46 @@ sarah@bayanihan.church
 demo1234
 ```
 
+## Host on the venue WiFi
+
+For a live demo where judges open the app on their phones, start it on the local network:
+
+```bash
+npm run host
+```
+
+It prints something like:
+
+```
+This laptop      http://localhost:3000
+Wi-Fi            http://192.168.1.23:3000
+Demo login       sarah@bayanihan.church / demo1234
+```
+
+Share the WiFi address. Both devices must be on the same network.
+
+**If another device cannot load it:**
+
+1. Allow Node through Windows Firewall (admin PowerShell, once):
+   ```powershell
+   New-NetFirewallRule -DisplayName "Church Admin 3000" -Direction Inbound -Protocol TCP -LocalPort 3000 -Action Allow -Profile Private
+   ```
+   When Windows asks, allow **Node.js** on **Private networks**.
+2. Check the WiFi profile: `Get-NetConnectionProfile`. If it says `Public`, switch it with
+   `Set-NetConnectionProfile -NetworkCategory Private` (admin), or use `-Profile Any` on the rule for the demo.
+3. Guest WiFi sometimes blocks device-to-device traffic (client isolation). Use a phone hotspot or a travel router.
+4. The IP can change between sessions; run `npm run host` again to see the current one.
+
+**Keep it alive:** plug in the laptop, disable sleep, and leave the terminal open. Do not set `NODE_ENV=production` for plain HTTP hosting; the session cookie is marked `Secure` and login would fail. Run `npm run reset` before presenting for a clean demo.
+
+**Security:** anyone on that WiFi can open the demo and sign in. Use it for the presentation window only, and close the server afterwards. Do not expose it to the public internet unless you add HTTPS and real authentication.
+
 Useful scripts:
 
 | Command | What it does |
 |---|---|
 | `npm start` | Run the server |
+| `npm run host` | Start on the local network and print the shareable URL |
 | `npm run dev` | Run with `node --watch` |
 | `npm run seed` | Seed only if the demo workspace does not exist |
 | `npm run reset` | Rebuild the demo workspace with fresh dates. Other signed-up workspaces are preserved |

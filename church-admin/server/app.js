@@ -82,10 +82,12 @@ function ensureSeries() {
 if (require.main === module) {
   ensureDemoData();
   ensureSeries();
-  app.listen(config.port, () => {
+  app.listen(config.port, config.host, () => {
     // eslint-disable-next-line no-console
     console.log(`Bayanihan Church Admin running on http://localhost:${config.port}`);
   });
 }
 
 module.exports = app;
+module.exports.ensureDemoData = ensureDemoData;
+module.exports.ensureSeries = ensureSeries;
