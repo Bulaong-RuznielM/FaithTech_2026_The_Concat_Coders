@@ -78,9 +78,13 @@
     if (next) next.addEventListener('click', function () { row.scrollBy({ left: 380, behavior: 'smooth' }); });
   });
 
+  // Print buttons.
+  document.querySelectorAll('[data-print]').forEach(function (btn) {
+    btn.addEventListener('click', function () { window.print(); });
+  });
+
   // Deep link: /app/members#new, /app/events#new, /app/announcements#new, /app/tasks#new
-  function openHashPanel() {
-    if (window.location.hash !== '#new') return;
+  function openHashPanel() {    if (window.location.hash !== '#new') return;
     var panel = document.querySelector('details#new');
     if (!panel) return;
     panel.open = true;

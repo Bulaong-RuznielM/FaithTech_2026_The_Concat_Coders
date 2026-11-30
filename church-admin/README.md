@@ -39,9 +39,10 @@ Useful scripts:
 | `/` | Landing page with demo and create-account calls to action |
 | `/login`, `/signup` | Mock auth (real cookie sessions, scrypt-hashed passwords) |
 | `/app` | Dashboard: greeting, next events, stats, right rail with announcements, dates and notes |
-| `/app/calendar` | Month grid with event dots and a selected-day agenda. Opens on the next event's month |
-| `/app/events` | Upcoming and past events, search, add event |
-| `/app/events/:id` | Event detail with timezone conversion and volunteer roster |
+| `/app/calendar` | Month, week, day and agenda views with filters and conflict badges. Opens on the month of the next event |
+| `/app/events` | Planning list with tabs for upcoming, needs attention, drafts and past; role and checklist progress per event |
+| `/app/events/new`, `/app/events/:id/edit` | Sectioned planning form with recurrence, room buffers, capacity and conflict checks |
+| `/app/events/:id` | Tabs for overview, team and suggestions, run of show, checklist, resources, conflicts and history |
 | `/app/members` | Searchable directory, add member, filters |
 | `/app/members/:id` | Member profile and serving history |
 | `/app/announcements` | Create, publish and delete announcements, filter drafts |

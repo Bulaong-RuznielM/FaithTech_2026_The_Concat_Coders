@@ -1,0 +1,165 @@
+<%- include('../layouts/base_start') %>
+<% const v = values || event || {}; %>
+
+<a class="back-link" href="/app/events"><%- icon('chevleft', 16) %> Back to events</a>
+
+<div class="page-head">
+  <div>
+    <p class="eyebrow"><%= event ? 'EDIT EVENT' : 'NEW EVENT' %></p>
+    <h1 class="page-title"><%= event ? 'Edit event' : 'Plan an event' %></h1>
+    <p class="page-sub">Set the schedule and place first. Conflicts are checked before saving.</p>
+  </div>
+</div>
+
+<% if (errors && errors.length) { %>
+  <div class="form-error" role="alert">
+    <% errors.forEach((e) => { %><div><%= e %></div><% }) %>
+  </div>
+<% } %>
+
+<% if (conflicts && conflicts.length) { %>
+  <section class="panel conflict-panel">
+    <h2><%- icon('bell', 16) %> Conflicts found</h2>
+    <ul class="conflict-list">
+      <% conflicts.forEach((c) => { %>
+        <li class="conflict-item severity-<%= c.severity %>">
+          <span class="badge <%= c.severity === 'block' ? 'badge-danger' : (c.severity === 'warn' ? 'badge-warning' : 'badge-neutral') %>"><%= c.severity %></span>
+          <span><%= c.message %></span>
+          <% if (c.eventId) { %><a href="/app/events/<%= c.eventId %>">Open event</a><% } %>
+        </li>
+      <% }) %>
+    </ul>
+    <% if (user.role === 'admin' && conflicts.some((c) => c.severity === 'block')) { %>
+      <label class="checkbox override-check"><input type="checkbox" name="override" value="1" form="event-form"> Override the room conflict as an admin (recorded in history)</label>
+    <% } %>
+  </section>
+<% } %>
+
+<div class="event-form-layout">
+  <form class="form event-form" id="event-form" method="post" action="<%= event ? '/app/events/' + event.id : '/app/events' %>">
+    <section class="panel form-section">
+      <h2>Basics</h2>
+      <div class="field-row">
+        <label class="field"><span>Title</span><input type="text" name="title" maxlength="160" required value="<%= v.title || '' %>" placeholder="e.g. Sunday Service"></label>
+        <label class="field"><span>Event type</span>
+          <select name="event_type">
+            <% types.forEach((t) => { %><option value="<%= t %>" <%= (v.event_type || 'Service') === t ? 'selected' : '' %>><%= t %></option><% }) %>
+          </select>
+        </label>
+      </div>
+      <label class="field"><span>Description</span><textarea name="description" rows="3" maxlength="2000" placeholder="What is this gathering for?"><%= v.description || '' %></textarea></label>
+      <div class="field-row">
+        <label class="field"><span>Visibility</span>
+          <select name="visibility">
+            <option value="internal" <%= (v.visibility || 'internal') === 'internal' ? 'selected' : '' %>>Internal (staff only)</option>
+            <option value="public" <%= v.visibility === 'public' ? 'selected' : '' %>>Public</option>
+          </select>
+        </label>
+        <label class="field"><span>Contact person</span>
+          <select name="contact_member_id">
+            <option value="">No contact</option>
+            <% members.forEach((m) => { %><option value="<%= m.id %>" <%= String(v.contact_member_id) === String(m.id) ? 'selected' : '' %>><%= m.name %> (<%= m.group_name %>)</option><% }) %>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <section class="panel form-section">
+      <h2>When</h2>
+      <div class="field-row three-col">
+        <label class="field"><span>Start date</span><input type="date" name="date" required value="<%= v.date || '' %>"></label>
+        <label class="field"><span>Start time (PHT)</span><input type="time" name="start" value="<%= v.start || '09:00' %>"></label>
+        <label class="field"><span>End time (PHT)</span><input type="time" name="end" value="<%= v.end || '11:00' %>"></label>
+      </div>
+      <div class="field-row">
+        <label class="field"><span>End date (for multi-day events)</span><input type="date" name="end_date" value="<%= v.end_date || v.date || '' %>"></label>
+        <label class="checkbox all-day-check"><input type="checkbox" name="all_day" value="1" <%= v.all_day ? 'checked' : '' %>> All-day event</label>
+      </div>
+      <div class="field-row three-col">
+        <label class="field"><span>Setup buffer (min)</span><input type="number" name="setup_min" min="0" max="240" value="<%= v.setup_min ?? 30 %>"></label>
+        <label class="field"><span>Teardown buffer (min)</span><input type="number" name="teardown_min" min="0" max="240" value="<%= v.teardown_min ?? 15 %>"></label>
+        <div class="field"><span>&nbsp;</span><p class="caption">Buffers are used for room conflict checks.</p></div>
+      </div>
+      <% if (!event) { %>
+        <div class="field-row three-col recurrence-row">
+          <label class="field"><span>Repeats</span>
+            <select name="repeat" data-repeat>
+              <option value="none" <%= (v.repeat || 'none') === 'none' ? 'selected' : '' %>>Does not repeat</option>
+              <option value="weekly" <%= v.repeat === 'weekly' ? 'selected' : '' %>>Weekly</option>
+              <option value="monthly" <%= v.repeat === 'monthly' ? 'selected' : '' %>>Monthly (nth weekday)</option>
+            </select>
+          </label>
+          <label class="field"><span>Repeat until</span><input type="date" name="repeat_until" value="<%= v.repeat_until || '' %>"></label>
+          <label class="field"><span>Nth weekday (monthly)</span>
+            <select name="monthly_nth">
+              <% [1,2,3,4].forEach((n) => { %><option value="<%= n %>" <%= String(v.monthly_nth) === String(n) ? 'selected' : '' %>><%= n === 1 ? 'First' : n === 2 ? 'Second' : n === 3 ? 'Third' : 'Fourth' %></option><% }) %>
+            </select>
+          </label>
+        </div>
+        <p class="caption">Repeating events are created for a rolling 6 months. Edit one occurrence later without touching the series.</p>
+      <% } else if (event.series_id) { %>
+        <p class="caption">This is one occurrence of a recurring series. Changes here apply to this date only.</p>
+      <% } %>
+    </section>
+
+    <section class="panel form-section">
+      <h2>Where</h2>
+      <div class="field-row">
+        <label class="field"><span>Room</span>
+          <select name="room_id">
+            <option value="">No room / off-site</option>
+            <% rooms.forEach((r) => { %><option value="<%= r.id %>" <%= String(v.room_id) === String(r.id) ? 'selected' : '' %>><%= r.name %> · <%= r.capacity %> seats</option><% }) %>
+          </select>
+        </label>
+        <label class="field"><span>Location notes</span><input type="text" name="location" maxlength="120" value="<%= v.location || '' %>" placeholder="e.g. Off-site at Barangay Hall"></label>
+      </div>
+      <label class="field"><span>Expected attendance</span><input type="number" name="expected_attendance" min="0" value="<%= v.expected_attendance || '' %>" placeholder="Used for capacity warnings"></label>
+    </section>
+
+    <section class="panel form-section">
+      <h2>Registration</h2>
+      <label class="checkbox"><input type="checkbox" name="registration_required" value="1" <%= v.registration_required ? 'checked' : '' %>> Registration required</label>
+      <div class="field-row three-col">
+        <label class="field"><span>Registration capacity</span><input type="number" name="registration_capacity" min="0" value="<%= v.registration_capacity || '' %>"></label>
+        <label class="field"><span>Registration deadline</span><input type="date" name="registration_deadline" value="<%= v.registration_deadline || '' %>"></label>
+        <div class="field"><span>&nbsp;</span><p class="caption">Public sign-up pages are not enabled yet.</p></div>
+      </div>
+    </section>
+
+    <section class="panel form-section">
+      <h2>Planning notes</h2>
+      <label class="field"><span>Notes</span><textarea name="notes" rows="3" maxlength="2000" placeholder="Anything the team should know."><%= v.notes || '' %></textarea></label>
+      <label class="field"><span>Status</span>
+        <select name="status">
+          <option value="draft" <%= (v.status || 'draft') === 'draft' ? 'selected' : '' %>>Save as draft</option>
+          <option value="pending" <%= v.status === 'pending' ? 'selected' : '' %>>Submit for approval</option>
+          <option value="published" <%= v.status === 'published' ? 'selected' : '' %>>Publish now</option>
+        </select>
+      </label>
+    </section>
+
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit"><%- icon('check', 16) %> <%= event ? 'Save changes' : 'Create event' %></button>
+      <a class="btn btn-ghost" href="<%= event ? '/app/events/' + event.id : '/app/events' %>">Cancel</a>
+    </div>
+  </form>
+
+  <aside class="panel form-side">
+    <h2>Planning template</h2>
+    <p class="caption">Roles and checklist generated for a <strong><%= template.room %></strong>-style <%= (v.event_type || 'Service') %>.</p>
+    <h3>Roles</h3>
+    <ul class="simple-list">
+      <% template.roles.forEach(([role, count]) => { %><li><strong><%= role %></strong><small><%= count %> needed</small></li><% }) %>
+    </ul>
+    <h3>Checklist</h3>
+    <ul class="simple-list">
+      <% template.checklist.forEach(([title, days]) => { %><li><strong><%= title %></strong><small><%= days > 0 ? days + ' days before' : Math.abs(days) + ' day after' %></small></li><% }) %>
+    </ul>
+    <p class="caption">You can edit roles and checklist items after saving on the event page.</p>
+    <hr class="divider">
+    <button class="btn btn-secondary btn-block" type="button" id="check-conflicts" data-event-id="<%= event ? event.id : '' %>"><%- icon('bell', 16) %> Check conflicts now</button>
+    <div id="live-conflicts" class="live-conflicts" role="status" aria-live="polite"></div>
+  </aside>
+</div>
+
+<%- include('../layouts/base_end') %>

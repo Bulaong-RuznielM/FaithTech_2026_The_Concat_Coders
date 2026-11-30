@@ -6,27 +6,91 @@ const config = require('../config');
 const schema = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
 let db = null;
 
+const EVENT_COLUMNS = [
+  ['event_type', "TEXT NOT NULL DEFAULT 'Service'"],
+  ['all_day', 'INTEGER NOT NULL DEFAULT 0'],
+  ['setup_at', 'TEXT'],
+  ['teardown_at', 'TEXT'],
+  ['room_id', 'INTEGER'],
+  ['expected_attendance', 'INTEGER'],
+  ['series_id', 'INTEGER'],
+  ['occurrence_date', 'TEXT'],
+  ['registration_required', 'INTEGER NOT NULL DEFAULT 0'],
+  ['registration_capacity', 'INTEGER'],
+  ['registration_deadline', 'TEXT'],
+  ['contact_member_id', 'INTEGER'],
+  ['visibility', "TEXT NOT NULL DEFAULT 'internal'"],
+  ['notes', 'TEXT'],
+  ['budget_estimate', 'REAL'],
+  ['actual_cost', 'REAL'],
+  ['approved_by', 'INTEGER'],
+  ['approved_at', 'TEXT'],
+  ['cancel_reason', 'TEXT'],
+  ['created_by', 'INTEGER'],
+  ['updated_at', 'TEXT']
+];
+
+function tableExists(conn, name) {
+  return Boolean(conn.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?").get(name));
+}
+
+// Runs before the schema so indexes on new columns can be created on an older DB.
+function preMigrate(conn) {
+  if (!tableExists(conn, 'events')) return;
+  const cols = new Set(conn.prepare('PRAGMA table_info(events)').all().map((c) => c.name));
+  EVENT_COLUMNS.forEach(([name, ddl]) => {
+    if (!cols.has(name)) conn.exec(`ALTER TABLE events ADD COLUMN ${name} ${ddl}`);
+  });
+}
+
+// Backfills for databases created before the event planning overhaul.
+function postMigrate(conn) {
+  // Default rooms for every workspace that has none.
+  const workspaces = conn.prepare('SELECT id FROM workspaces').all();
+  const roomDefaults = [
+    ['Main Auditorium', 700, 30], ['Youth Hall', 120, 30], ['Fellowship Hall', 80, 30],
+    ['Prayer Room', 60, 15], ['Conference Room', 24, 15]
+  ];
+  workspaces.forEach((ws) => {
+    const count = conn.prepare('SELECT COUNT(*) AS n FROM rooms WHERE workspace_id = ?').get(ws.id);
+    if (count.n === 0) {
+      roomDefaults.forEach(([name, capacity, buffer]) => {
+        conn.prepare('INSERT OR IGNORE INTO rooms (workspace_id, name, capacity, buffer_min) VALUES (?,?,?,?)')
+          .run(ws.id, name, capacity, buffer);
+      });
+    }
+  });
+
+  conn.exec(`UPDATE events SET room_id = (
+      SELECT id FROM rooms WHERE rooms.workspace_id = events.workspace_id AND rooms.name = events.room
+    ) WHERE room_id IS NULL AND room IS NOT NULL`);
+  conn.exec("UPDATE events SET event_type = category WHERE event_type = 'Service' AND category != 'Service'");
+  conn.exec("UPDATE events SET status = 'published' WHERE status = 'upcoming'");
+  conn.exec("UPDATE events SET status = 'completed' WHERE status = 'past'");
+  conn.exec('UPDATE events SET updated_at = created_at WHERE updated_at IS NULL');
+
+  if (tableExists(conn, 'event_volunteers')) {
+    conn.exec(`INSERT OR IGNORE INTO event_assignments (event_id, member_id, role_name, status)
+      SELECT ev.event_id, ev.member_id, ev.role, 'confirmed'
+        FROM event_volunteers ev
+        JOIN events e ON e.id = ev.event_id
+       WHERE NOT EXISTS (
+         SELECT 1 FROM event_assignments a WHERE a.event_id = ev.event_id AND a.member_id = ev.member_id
+       )`);
+  }
+}
+
 function getDb() {
   if (db) return db;
   fs.mkdirSync(path.dirname(config.dbFile), { recursive: true });
   db = new DatabaseSync(config.dbFile);
   db.exec('PRAGMA journal_mode = WAL;');
   db.exec('PRAGMA foreign_keys = ON;');
+  preMigrate(db);
   db.exec(schema);
-  migrate(db);
+  postMigrate(db);
   db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(new Date().toISOString());
   return db;
-}
-
-// Small forward-compatible migration for a DB created before workspace scoping.
-function migrate(conn) {
-  const cols = conn.prepare('PRAGMA table_info(event_volunteers)').all();
-  if (cols.length && !cols.some((c) => c.name === 'workspace_id')) {
-    conn.exec('ALTER TABLE event_volunteers ADD COLUMN workspace_id INTEGER');
-    conn.exec(`UPDATE event_volunteers
-                  SET workspace_id = (SELECT workspace_id FROM events WHERE events.id = event_volunteers.event_id)
-                WHERE workspace_id IS NULL`);
-  }
 }
 
 function closeDb() {

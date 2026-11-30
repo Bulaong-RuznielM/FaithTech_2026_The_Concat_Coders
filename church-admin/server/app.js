@@ -66,8 +66,22 @@ function ensureDemoData() {
   }
 }
 
+function ensureSeries() {
+  const { extendUpcoming } = require('./services/series');
+  const db = getDb();
+  db.prepare('SELECT id FROM workspaces').all().forEach((ws) => {
+    try {
+      extendUpcoming(ws.id, 84);
+    } catch (err) {
+      // eslint-disable-next-line no-console
+      console.error('[series] extend failed for workspace', ws.id, err && err.message);
+    }
+  });
+}
+
 if (require.main === module) {
   ensureDemoData();
+  ensureSeries();
   app.listen(config.port, () => {
     // eslint-disable-next-line no-console
     console.log(`Bayanihan Church Admin running on http://localhost:${config.port}`);

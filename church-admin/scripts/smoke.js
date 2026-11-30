@@ -67,7 +67,7 @@ async function req(path, { method = 'GET', body, json, expect = 200, follow = fa
     body: { title: 'Smoke test event', category: 'Service', date: future, start: '09:00', end: '10:00', location: 'Main Auditorium' },
     expect: 302
   });
-  await req('/app/events', { method: 'POST', body: { title: '', date: 'bad', start: 'bad' }, expect: 302 });
+  await req('/app/events', { method: 'POST', body: { title: '', date: 'bad', start: 'bad' }, expect: 422 });
   await req('/app/members');
   await req('/app/members?group=Worship&status=active');
   await req(`/app/members/${memberId}`);

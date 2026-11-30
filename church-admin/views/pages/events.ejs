@@ -2,80 +2,102 @@
 
 <div class="page-head">
   <div>
+    <p class="eyebrow">PLANNING</p>
     <h1 class="page-title">Events</h1>
-    <p class="page-sub">Services, midweek gatherings and one-off events.</p>
+    <p class="page-sub">Every service, rehearsal and outreach with its team, checklist and conflicts.</p>
   </div>
   <div class="actions">
-    <a class="btn btn-primary" href="/app/calendar"><%- icon('calendar', 16) %> Calendar view</a>
+    <a class="btn btn-primary" href="/app/events/new"><%- icon('plus', 16) %> Plan event</a>
+    <a class="btn btn-secondary" href="/app/calendar"><%- icon('calendar', 16) %> Calendar</a>
   </div>
 </div>
 
-<details class="panel add-panel" id="new">
-  <summary><span class="add-summary"><%- icon('plus', 16) %> Add event</span></summary>
-  <form class="form add-form" method="post" action="/app/events">
-    <div class="field-row">
-      <label class="field"><span>Title</span><input type="text" name="title" maxlength="160" required placeholder="e.g. Sunday Service"></label>
-      <label class="field"><span>Category</span>
-        <select name="category">
-          <option>Service</option><option>Youth</option><option>Prayer</option>
-          <option>Meeting</option><option>Training</option><option>Outreach</option>
-        </select>
-      </label>
-    </div>
-    <div class="field-row three-col">
-      <label class="field"><span>Date</span><input type="date" name="date" required></label>
-      <label class="field"><span>Starts (PHT)</span><input type="time" name="start" value="09:00" required></label>
-      <label class="field"><span>Ends (PHT)</span><input type="time" name="end" value="11:00"></label>
-    </div>
-    <div class="field-row">
-      <label class="field"><span>Location</span><input type="text" name="location" maxlength="120" placeholder="Main Auditorium"></label>
-      <label class="field"><span>Room</span><input type="text" name="room" maxlength="80" placeholder="Ground floor"></label>
-    </div>
-    <div class="field-row">
-      <label class="field"><span>Capacity</span><input type="number" name="capacity" min="0" value="0"></label>
-      <label class="field"><span>Notes</span><input type="text" name="description" maxlength="2000" placeholder="Short description"></label>
-    </div>
-    <button class="btn btn-primary" type="submit"><%- icon('plus', 16) %> Add to calendar</button>
-  </form>
-</details>
+<div class="attention-row">
+  <a class="attention-card" href="/app/events?scope=drafts">
+    <span class="attention-value"><%= attention.drafts + attention.pending %></span>
+    <span><strong>Drafts and pending</strong><small>Waiting for approval</small></span>
+  </a>
+  <a class="attention-card" href="/app/events?scope=attention">
+    <span class="attention-value"><%= attention.overdueChecklist %></span>
+    <span><strong>Overdue checklist items</strong><small>Across upcoming events</small></span>
+  </a>
+  <a class="attention-card" href="/app/calendar?view=week">
+    <span class="attention-value"><%= attention.nextSeven %></span>
+    <span><strong>Events in the next 7 days</strong><small>Check teams and setups</small></span>
+  </a>
+</div>
 
-<form class="toolbar" method="get" action="/app/events" role="search">
-  <div class="tabs" role="tablist" aria-label="Event scope">
-    <a class="tab <%= listScope === 'upcoming' ? 'is-active' : '' %>" href="/app/events?scope=upcoming" role="tab" aria-selected="<%= listScope === 'upcoming' %>">Upcoming</a>
-    <a class="tab <%= listScope === 'past' ? 'is-active' : '' %>" href="/app/events?scope=past" role="tab" aria-selected="<%= listScope === 'past' %>">Past</a>
-  </div>
-  <label class="search-field">
+<div class="tabs event-scope-tabs" role="tablist" aria-label="Event scope">
+  <% [['upcoming','Upcoming'],['attention','Needs attention'],['drafts','Drafts'],['past','Past'],['all','All']].forEach(([key, label]) => { %>
+    <a class="tab <%= filters.scope === key ? 'is-active' : '' %>" href="/app/events?scope=<%= key %>" role="tab" aria-selected="<%= filters.scope === key %>"><%= label %></a>
+  <% }) %>
+</div>
+
+<form class="toolbar wrap" method="get" action="/app/events" role="search">
+  <input type="hidden" name="scope" value="<%= filters.scope %>">
+  <label class="search-field grow">
     <%- icon('search', 16) %>
-    <input type="search" name="q" value="<%= q %>" placeholder="Search events" aria-label="Search events">
+    <input type="search" name="q" value="<%= filters.q %>" placeholder="Search events" aria-label="Search events">
   </label>
-  <input type="hidden" name="scope" value="<%= listScope %>">
-  <button class="btn btn-secondary" type="submit">Search</button>
+  <label class="select-field"><span class="sr-only">Type</span>
+    <select name="type">
+      <option value="">All types</option>
+      <% types.forEach((t) => { %><option value="<%= t %>" <%= filters.type === t ? 'selected' : '' %>><%= t %></option><% }) %>
+    </select>
+  </label>
+  <label class="select-field"><span class="sr-only">Room</span>
+    <select name="room">
+      <option value="">All rooms</option>
+      <% rooms.forEach((r) => { %><option value="<%= r.id %>" <%= filters.room === String(r.id) ? 'selected' : '' %>><%= r.name %></option><% }) %>
+    </select>
+  </label>
+  <label class="select-field"><span class="sr-only">Status</span>
+    <select name="status">
+      <option value="">Any status</option>
+      <% ['draft','pending','approved','published','completed','cancelled'].forEach((s) => { %>
+        <option value="<%= s %>" <%= filters.status === s ? 'selected' : '' %>><%= s %></option>
+      <% }) %>
+    </select>
+  </label>
+  <button class="btn btn-secondary" type="submit">Filter</button>
 </form>
 
 <% if (!events.length) { %>
   <div class="empty-state">
     <%- icon('calendar', 28) %>
-    <h3>No events found</h3>
-    <p>Try a different search or check the other tab.</p>
+    <h2>No events here</h2>
+    <p>Try another tab, clear the filters, or plan a new event.</p>
+    <a class="btn btn-secondary" href="/app/events/new">Plan an event</a>
   </div>
 <% } else { %>
   <div class="event-list">
     <% events.forEach((ev) => { %>
-      <a class="event-card horizontal" href="/app/events/<%= ev.id %>">
-        <span class="event-cover small" aria-hidden="true"><span class="event-cover-tag"><%= ev.category %></span></span>
+      <% const rolesPct = ev.roles_needed ? Math.round((ev.roles_filled / ev.roles_needed) * 100) : 0; %>
+      <% const checklistPct = ev.checklist_total ? Math.round((ev.checklist_done / ev.checklist_total) * 100) : 0; %>
+      <a class="event-card horizontal event-row-card" href="/app/events/<%= ev.id %>">
+        <span class="event-cover small" aria-hidden="true">
+          <span class="event-cover-tag"><%= ev.event_type %></span>
+        </span>
         <span class="event-card-body">
           <span class="event-top">
-            <span class="date-chip"><small><%= fmt.fmtWeekday(ev.starts_at).slice(0, 3) %></small><strong><%= fmt.fmtDayNum(ev.starts_at) %></strong></span>
-            <% if (ev.attendance) { %><span class="badge badge-neutral"><%= ev.attendance %> attended</span><% } %>
+            <span class="inline-group">
+              <span class="date-chip"><small><%= fmt.fmtWeekday(ev.starts_at).slice(0, 3) %></small><strong><%= fmt.fmtDayNum(ev.starts_at) %></strong></span>
+              <span class="badge status-badge status-<%= ev.status %>"><%= ev.status %></span>
+              <% if (ev.conflictCount) { %><span class="badge badge-warning"><%= icon('bell', 11) %> <%= ev.conflictCount %> conflict<%= ev.conflictCount === 1 ? '' : 's' %></span><% } %>
+            </span>
+            <span class="event-when"><%= fmt.fmtTime(ev.starts_at) %> – <%= fmt.fmtTime(ev.ends_at) %><% if (ev.all_day) { %> · all day<% } %></span>
           </span>
           <strong class="event-title"><%= ev.title %></strong>
-          <span class="event-meta"><%= fmt.fmtDate(ev.starts_at) %> · <%= fmt.fmtTime(ev.starts_at) %> – <%= fmt.fmtTime(ev.ends_at) %> · <%= ev.room || ev.location %></span>
+          <span class="event-meta"><%= ev.room_name || ev.location %> <% if (ev.expected_attendance) { %>· expected <%= ev.expected_attendance %><% } %><% if (ev.series_id) { %> · recurring<% } %></span>
+          <span class="planning-meters">
+            <span class="meter"><span class="meter-label">Team <%= ev.roles_filled %>/<%= ev.roles_needed %></span><span class="meter-track"><span class="meter-fill" style="width:<%= rolesPct %>%"></span></span></span>
+            <span class="meter"><span class="meter-label">Checklist <%= ev.checklist_done %>/<%= ev.checklist_total %></span><span class="meter-track"><span class="meter-fill secondary" style="width:<%= checklistPct %>%"></span></span></span>
+          </span>
         </span>
-        <span class="event-arrow" aria-hidden="true"><%- icon('arrow', 18) %></span>
+        <span class="row-chevron"><%- icon('chevright', 18) %></span>
       </a>
     <% }) %>
   </div>
 <% } %>
 
 <%- include('../layouts/base_end') %>
-

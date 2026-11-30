@@ -2,75 +2,165 @@
 
 <div class="page-head">
   <div>
+    <p class="eyebrow">SCHEDULE</p>
     <h1 class="page-title">Calendar</h1>
-    <p class="page-sub">Times shown in your local timezone. The church runs on PHT (UTC+8).</p>
+    <p class="page-sub">Plan services, rehearsals and one-off events. Grid times are Manila time; details convert to yours.</p>
   </div>
   <div class="actions">
-    <a class="btn btn-primary" href="/app/events"><%- icon('calendar', 16) %> View all events</a>
+    <a class="btn btn-primary" href="/app/events/new?date=<%= dateKey %>"><%- icon('plus', 16) %> Plan event</a>
+    <button class="btn btn-secondary" type="button" data-print><%- icon('grid', 16) %> Print</button>
   </div>
 </div>
 
-<div class="calendar-layout">
-  <div class="calendar-main">
-    <div class="calendar-toolbar">
-      <a class="icon-btn" href="/app/calendar?month=<%= prevMonth %>" aria-label="Previous month"><%- icon('chevleft', 18) %></a>
-      <h2 class="calendar-month"><%= monthLabel %></h2>
-      <a class="icon-btn" href="/app/calendar?month=<%= nextMonth %>" aria-label="Next month"><%- icon('chevright', 18) %></a>
-      <a class="btn btn-ghost btn-sm calendar-today" href="/app/calendar">Today</a>
-    </div>
+<div class="calendar-toolbar">
+  <div class="calendar-nav">
+    <a class="icon-btn" href="/app/calendar?<%= queryString({ date: prevDate }) %>" aria-label="Previous"><%- icon('chevleft', 18) %></a>
+    <a class="btn btn-ghost btn-sm" href="/app/calendar?view=<%= view %>">Today</a>
+    <a class="icon-btn" href="/app/calendar?<%= queryString({ date: nextDate }) %>" aria-label="Next"><%- icon('chevright', 18) %></a>
+    <h2 class="calendar-title"><%= (view === 'month' || view === 'agenda') ? monthLabel : longLabel %></h2>
+  </div>
+  <div class="tabs view-switcher" role="tablist" aria-label="Calendar view">
+    <a class="tab <%= view === 'month' ? 'is-active' : '' %>" href="/app/calendar?<%= queryString({ view: 'month' }) %>" role="tab" aria-selected="<%= view === 'month' %>">Month</a>
+    <a class="tab <%= view === 'week' ? 'is-active' : '' %>" href="/app/calendar?<%= queryString({ view: 'week' }) %>" role="tab" aria-selected="<%= view === 'week' %>">Week</a>
+    <a class="tab <%= view === 'day' ? 'is-active' : '' %>" href="/app/calendar?<%= queryString({ view: 'day' }) %>" role="tab" aria-selected="<%= view === 'day' %>">Day</a>
+    <a class="tab <%= view === 'agenda' ? 'is-active' : '' %>" href="/app/calendar?<%= queryString({ view: 'agenda' }) %>" role="tab" aria-selected="<%= view === 'agenda' %>">Agenda</a>
+  </div>
+</div>
 
-    <div class="calendar-weekdays" aria-hidden="true">
-      <% weekdayNames.forEach((d) => { %><span><%= d %></span><% }) %>
-    </div>
+<form class="calendar-filters" method="get" action="/app/calendar" role="search">
+  <input type="hidden" name="view" value="<%= view %>">
+  <input type="hidden" name="date" value="<%= dateKey %>">
+  <label class="select-field"><span class="sr-only">Event type</span>
+    <select name="type">
+      <option value="">All types</option>
+      <% types.forEach((t) => { %><option value="<%= t %>" <%= filters.type === t ? 'selected' : '' %>><%= t %></option><% }) %>
+    </select>
+  </label>
+  <label class="select-field"><span class="sr-only">Room</span>
+    <select name="room">
+      <option value="">All rooms</option>
+      <% rooms.forEach((r) => { %><option value="<%= r.id %>" <%= filters.room === String(r.id) ? 'selected' : '' %>><%= r.name %></option><% }) %>
+    </select>
+  </label>
+  <label class="select-field"><span class="sr-only">Status</span>
+    <select name="status">
+      <option value="">Any status</option>
+      <% ['draft','pending','approved','published','completed','cancelled'].forEach((s) => { %>
+        <option value="<%= s %>" <%= filters.status === s ? 'selected' : '' %>><%= s %></option>
+      <% }) %>
+    </select>
+  </label>
+  <label class="checkbox"><input type="checkbox" name="conflicts" value="1" <%= filters.conflicts ? 'checked' : '' %>> Conflicts only</label>
+  <button class="btn btn-secondary btn-sm" type="submit">Filter</button>
+  <a class="rail-link" href="/app/calendar?view=<%= view %>&date=<%= dateKey %>">Clear</a>
+</form>
 
-    <div class="calendar-grid" role="grid" aria-label="<%= monthLabel %>">
-      <% weeks.forEach((week) => { %>
-        <div class="calendar-week" role="row">
-          <% week.forEach((day) => { %>
-            <% if (!day) { %>
-              <span class="calendar-cell is-empty" role="gridcell"></span>
-            <% } else { %>
-              <a class="calendar-cell <%= day.isToday ? 'is-today' : '' %> <%= selectedDay === day.key ? 'is-selected' : '' %> <%= day.count ? 'has-events' : '' %>"
-                 role="gridcell"
-                 href="/app/calendar?month=<%= monthKey %>&day=<%= day.key %>"
-                 aria-label="<%= day.key %><%= day.count ? ', ' + day.count + ' events' : '' %>">
-                <span class="calendar-day"><%= day.day %></span>
-                <% if (day.count) { %>
-                  <span class="calendar-dots" aria-hidden="true">
-                    <% for (let i = 0; i < Math.min(day.count, 3); i++) { %><i></i><% } %>
-                  </span>
-                  <span class="calendar-count"><%= day.count %> event<%= day.count === 1 ? '' : 's' %></span>
+<% if (view === 'month') { %>
+  <div class="month-grid" role="grid" aria-label="<%= monthLabel %>">
+    <div class="month-weekdays" role="row">
+      <% weekdays.forEach((d) => { %><span role="columnheader"><%= d %></span><% }) %>
+    </div>
+    <% weeks.forEach((week) => { %>
+      <div class="month-week" role="row">
+        <% week.forEach((day) => { %>
+          <% if (!day) { %>
+            <div class="month-cell is-empty" role="gridcell"></div>
+          <% } else { %>
+            <div class="month-cell <%= day.isToday ? 'is-today' : '' %> <%= day.conflict ? 'has-conflict' : '' %>" role="gridcell">
+              <div class="month-cell-head">
+                <a class="month-day" href="/app/calendar?view=day&date=<%= day.key %>" aria-label="Open <%= day.key %>"><%= day.day %></a>
+                <% if (day.conflict) { %><span class="conflict-flag" title="There is a conflict on this day"><%- icon('bell', 12) %></span><% } %>
+              </div>
+              <div class="month-events">
+                <% day.events.forEach((ev) => { %>
+                  <a class="event-chip status-<%= ev.status %>" href="/app/events/<%= ev.id %>" title="<%= ev.title %>">
+                    <span class="chip-dot" aria-hidden="true"></span>
+                    <span class="chip-time"><%= ev.all_day ? 'All day' : fmt.fmtTime(ev.starts_at) %></span>
+                    <span class="chip-title"><%= ev.title %></span>
+                  </a>
+                <% }) %>
+                <% if (day.extra) { %>
+                  <a class="chip-more" href="/app/calendar?view=day&date=<%= day.key %>">+<%= day.extra %> more</a>
                 <% } %>
-              </a>
-            <% } %>
+              </div>
+            </div>
+          <% } %>
+        <% }) %>
+      </div>
+    <% }) %>
+  </div>
+<% } %>
+
+<% if (view === 'week' || view === 'day') { %>
+  <div class="week-view" style="--cols:<%= columns.length %>;--hours:<%= hours.length %>">
+    <div class="week-head">
+      <span class="time-gutter"></span>
+      <% columns.forEach((col) => { %>
+        <div class="week-day-head <%= col.isToday ? 'is-today' : '' %>">
+          <a href="/app/calendar?view=day&date=<%= col.key %>"><span><%= col.label %></span><strong><%= col.dayNum %></strong></a>
+        </div>
+      <% }) %>
+    </div>
+    <div class="week-allday">
+      <span class="time-gutter">All day</span>
+      <% columns.forEach((col) => { %>
+        <div class="week-allday-cell">
+          <% col.allDay.forEach((ev) => { %>
+            <a class="event-chip all-day status-<%= ev.status %>" href="/app/events/<%= ev.id %>"><%= ev.title %></a>
           <% }) %>
         </div>
       <% }) %>
     </div>
-  </div>
-
-  <aside class="agenda" aria-labelledby="agenda-head">
-    <p class="eyebrow">SELECTED DAY</p>
-    <h2 id="agenda-head" class="agenda-title"><%= selectedLabel || 'Pick a day' %></h2>
-
-    <% if (!agenda.length) { %>
-      <div class="empty-state compact">
-        <%- icon('calendar', 24) %>
-        <h3>Nothing scheduled</h3>
-        <p>Choose another day or add an event.</p>
+    <div class="week-body">
+      <div class="time-gutter">
+        <% hours.forEach((h) => { %><span class="hour-label"><%= String(h).padStart(2, '0') %>:00</span><% }) %>
       </div>
-    <% } %>
-    <% agenda.forEach((ev) => { %>
-      <a class="agenda-event" href="/app/events/<%= ev.id %>">
-        <strong><%= ev.title %></strong>
-        <small><%= fmt.fmtTime(ev.starts_at) %> – <%= fmt.fmtTime(ev.ends_at) %> · <%= ev.room || ev.location %></small>
-        <small class="accent-text" data-utc="<%= ev.starts_at %>" data-local>Converts to your local time</small>
-      </a>
-    <% }) %>
+      <div class="week-grid">
+        <% columns.forEach((col) => { %>
+          <div class="week-column">
+            <% col.timed.forEach((ev) => { %>
+              <a class="timed-event status-<%= ev.status %>" href="/app/events/<%= ev.id %>"
+                 style="top:<%= ev.topPct.toFixed(2) %>%;height:<%= ev.heightPct.toFixed(2) %>%;left:<%= ((ev.lane / ev.laneCount) * 100).toFixed(2) %>%;width:<%= ((100 / ev.laneCount) - 1).toFixed(2) %>%;">
+                <strong><%= ev.title %></strong>
+                <small><%= fmt.fmtTime(ev.starts_at) %> – <%= fmt.fmtTime(ev.ends_at) %></small>
+                <% if (ev.conflictCount) { %><span class="chip-conflict"><%- icon('bell', 10) %> conflict</span><% } %>
+              </a>
+            <% }) %>
+            <% if (!col.timed.length && !col.allDay.length) { %><span class="week-empty">No events</span><% } %>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+  </div>
+<% } %>
 
-    <a class="btn btn-primary btn-block" href="/app/events#new"><%- icon('plus', 16) %> Add event</a>
-    <p class="caption">All times automatically convert to the viewer's local timezone.</p>
-  </aside>
-</div>
+<% if (view === 'agenda') { %>
+  <% if (!agenda.length) { %>
+    <div class="empty-state"><%- icon('calendar', 28) %><h2>Nothing scheduled</h2><p>No events match these filters this month.</p><a class="btn btn-secondary" href="/app/events/new">Plan an event</a></div>
+  <% } %>
+  <div class="agenda-list">
+    <% agenda.forEach((group) => { %>
+      <section class="agenda-day">
+        <h2 class="agenda-day-title"><%= group.label %></h2>
+        <% group.events.forEach((ev) => { %>
+          <a class="agenda-row" href="/app/events/<%= ev.id %>">
+            <span class="agenda-time"><%= ev.all_day ? 'All day' : fmt.fmtTime(ev.starts_at) %></span>
+            <span class="agenda-body">
+              <strong><%= ev.title %></strong>
+              <small><%= ev.event_type %> · <%= ev.room_name || ev.location %> · <%= fmt.fmtTime(ev.ends_at) %> end</small>
+            </span>
+            <span class="badge status-badge status-<%= ev.status %>"><%= ev.status %></span>
+            <% if (ev.conflictCount) { %><span class="badge badge-warning"><%= ev.conflictCount %> conflict<%= ev.conflictCount === 1 ? '' : 's' %></span><% } %>
+            <span class="row-chevron"><%- icon('chevright', 16) %></span>
+          </a>
+        <% }) %>
+      </section>
+    <% }) %>
+  </div>
+<% } %>
+
+<% if (!list.length && view !== 'agenda') { %>
+  <div class="empty-state calendar-empty"><%- icon('calendar', 28) %><h2>No events in this range</h2><p>Adjust the filters or plan something new.</p><a class="btn btn-secondary" href="/app/events/new">Plan an event</a></div>
+<% } %>
 
 <%- include('../layouts/base_end') %>

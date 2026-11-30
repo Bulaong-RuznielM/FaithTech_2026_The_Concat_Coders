@@ -42,6 +42,15 @@ function fmtStamp(iso) {
   return p ? `${p.weekday}, ${MONTHS[Number(p.month) - 1]} ${Number(p.day)}` : '—';
 }
 
+function timeInput(iso) {
+  const p = parts(iso);
+  if (!p) return '';
+  let hour = Number(p.hour) % 12;
+  if (p.dayPeriod === 'PM') hour += 12;
+  if (hour === 12 && p.dayPeriod === 'AM') hour = 0;
+  return `${String(hour).padStart(2, '0')}:${p.minute}`;
+}
+
 function fmtDateTime(iso) {
   return `${fmtDate(iso)} · ${fmtTime(iso)}`;
 }
@@ -121,6 +130,6 @@ function isValidDayKey(key) {
 }
 
 module.exports = {
-  TZ, DAYS, MONTHS, fmtDate, fmtDateShort, fmtDateYear, fmtStamp, fmtTime, fmtDateTime, fmtDayNum,
+  TZ, DAYS, MONTHS, fmtDate, fmtDateShort, fmtDateYear, fmtStamp, timeInput, fmtTime, fmtDateTime, fmtDayNum,
   fmtWeekday, phtDateKey, todayKey, keyToLabel, monthMatrix, monthLabel, relative, isValidDayKey, greeting
 };

@@ -1,63 +1,210 @@
 const express = require('express');
 const events = require('../services/events');
+const rooms = require('../services/rooms');
+const { findConflicts } = require('../services/conflicts');
+const { getDb } = require('../db');
 const fmt = require('../lib/format');
+const { TYPES } = require('../lib/event-templates');
 
 const router = express.Router();
+const TOP_HOUR = 6;
+const BOTTOM_HOUR = 22;
+const DAY_MINUTES = (BOTTOM_HOUR - TOP_HOUR) * 60;
 
-function parseMonth(value) {
-  const m = /^(\d{4})-(\d{2})$/.exec(String(value || ''));
-  if (!m) return null;
-  const year = Number(m[1]);
-  const month = Number(m[2]);
-  if (month < 1 || month > 12 || year < 2000 || year > 2100) return null;
-  return { year, month };
+function pad(n) { return String(n).padStart(2, '0'); }
+
+function addDaysKey(key, days) {
+  const [y, m, d] = key.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}
+
+function startOfWeekKey(key) {
+  const [y, m, d] = key.split('-').map(Number);
+  const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  return addDaysKey(key, -((dow + 6) % 7));
+}
+
+function dayStartIso(key) { return new Date(`${key}T00:00:00+08:00`).toISOString(); }
+
+function touchesDay(ev, key) {
+  const start = new Date(`${key}T00:00:00+08:00`).getTime();
+  const end = start + 86400000;
+  return new Date(ev.starts_at).getTime() < end && new Date(ev.ends_at).getTime() > start;
+}
+
+function minutesFromTop(iso, key) {
+  const t = new Date(iso).getTime() - new Date(`${key}T00:00:00+08:00`).getTime();
+  return t / 60000;
+}
+
+function decorate(ev, workspaceId) {
+  let conflicts = [];
+  try {
+    conflicts = findConflicts(getDb(), { workspaceId, event: ev, excludeId: ev.id });
+  } catch (e) {
+    conflicts = [];
+  }
+  return { ...ev, conflicts, conflictCount: conflicts.filter((c) => c.severity !== 'info').length };
+}
+
+function assignLanes(items) {
+  const lanes = [];
+  const sorted = items.slice().sort((a, b) => a.startMin - b.startMin);
+  sorted.forEach((item) => {
+    let lane = lanes.findIndex((lastEnd) => lastEnd <= item.startMin);
+    if (lane === -1) { lane = lanes.length; lanes.push(0); }
+    item.lane = lane;
+    lanes[lane] = item.endMin;
+  });
+  const laneCount = Math.max(1, lanes.length);
+  sorted.forEach((item) => { item.laneCount = laneCount; });
+  return sorted;
 }
 
 router.get('/', (req, res) => {
   const ws = res.locals.user.workspace_id;
   const today = fmt.todayKey();
-  const [ty, tm] = today.split('-').map(Number);
-  const parsed = parseMonth(req.query.month) || { year: ty, month: tm };
-
-  // Default the calendar to the month of the next upcoming event.
-  if (!req.query.month) {
+  const view = ['month', 'week', 'day', 'agenda'].includes(req.query.view) ? req.query.view : 'month';
+  let dateKey = /^\d{4}-\d{2}-\d{2}$/.test(req.query.date || '') ? req.query.date : today;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(req.query.date || '')) {
     const nextEvent = events.upcoming(ws, 1)[0];
-    if (nextEvent) {
-      const key = fmt.phtDateKey(nextEvent.starts_at);
-      const [y, m] = key.split('-').map(Number);
-      parsed.year = y;
-      parsed.month = m;
-    }
+    if (nextEvent) dateKey = fmt.phtDateKey(nextEvent.starts_at);
   }
-  const resolvedEvents = events.byMonth(ws, parsed.year, parsed.month);
+  const [year, month] = dateKey.split('-').map(Number);
 
-  const weeks = fmt.monthMatrix(parsed.year, parsed.month).map((week) => week.map((day) => {
-    if (!day) return null;
-    const key = `${parsed.year}-${String(parsed.month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-    return { day, key, isToday: key === today, count: (resolvedEvents.get(key) || []).length };
-  }));
+  let fromKey;
+  let toKey;
+  if (view === 'month' || view === 'agenda') {
+    fromKey = `${year}-${pad(month)}-01`;
+    const nextMonth = month === 12 ? { y: year + 1, m: 1 } : { y: year, m: month + 1 };
+    toKey = `${nextMonth.y}-${pad(nextMonth.m)}-01`;
+  } else if (view === 'week') {
+    fromKey = startOfWeekKey(dateKey);
+    toKey = addDaysKey(fromKey, 7);
+  } else {
+    fromKey = dateKey;
+    toKey = addDaysKey(dateKey, 1);
+  }
 
-  const firstEventDay = [...resolvedEvents.keys()].sort()[0] || null;
-  const selectedDay = fmt.isValidDayKey(req.query.day)
-    ? req.query.day
-    : (resolvedEvents.has(today) ? today : firstEventDay);
-  const agenda = selectedDay ? events.forDay(ws, selectedDay) : [];
+  let list = events.between(ws, dayStartIso(fromKey), dayStartIso(toKey), { includeDrafts: true })
+    .map((ev) => decorate(ev, ws));
 
-  const prev = parsed.month === 1 ? { year: parsed.year - 1, month: 12 } : { year: parsed.year, month: parsed.month - 1 };
-  const next = parsed.month === 12 ? { year: parsed.year + 1, month: 1 } : { year: parsed.year, month: parsed.month + 1 };
+  const filters = {
+    type: String(req.query.type || ''),
+    room: String(req.query.room || ''),
+    status: String(req.query.status || ''),
+    conflicts: req.query.conflicts === '1'
+  };
+  if (!filters.status) list = list.filter((ev) => ev.status !== 'draft' && ev.status !== 'pending');
+  if (filters.type) list = list.filter((ev) => ev.event_type === filters.type);
+  if (filters.room) list = list.filter((ev) => String(ev.room_id || '') === filters.room);
+  if (filters.status) list = list.filter((ev) => ev.status === filters.status);
+  if (filters.conflicts) list = list.filter((ev) => ev.conflictCount > 0);
+
+  // Month grid
+  let weeks = [];
+  if (view === 'month') {
+    weeks = fmt.monthMatrix(year, month).map((week) => week.map((day) => {
+      if (!day) return null;
+      const key = `${year}-${pad(month)}-${pad(day)}`;
+      const dayEvents = list.filter((ev) => touchesDay(ev, key));
+      const allDay = dayEvents.filter((ev) => ev.all_day);
+      const timed = dayEvents.filter((ev) => !ev.all_day).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+      const shown = allDay.concat(timed).slice(0, 3);
+      return {
+        day, key, isToday: key === today,
+        events: shown,
+        extra: Math.max(0, dayEvents.length - shown.length),
+        conflict: dayEvents.some((ev) => ev.conflictCount > 0)
+      };
+    }));
+  }
+
+  // Week/day columns
+  const weekKeys = view === 'week'
+    ? Array.from({ length: 7 }, (_, i) => addDaysKey(fromKey, i))
+    : [dateKey];
+  const columns = weekKeys.map((key) => {
+    const dayEvents = list.filter((ev) => touchesDay(ev, key));
+    const allDay = dayEvents.filter((ev) => ev.all_day || fmt.phtDateKey(ev.starts_at) !== fmt.phtDateKey(new Date(new Date(ev.ends_at).getTime() - 1000).toISOString()));
+    const timed = dayEvents.filter((ev) => !allDay.includes(ev)).map((ev) => {
+      const startMin = Math.max(0, Math.min(DAY_MINUTES, minutesFromTop(ev.starts_at, key) - TOP_HOUR * 60));
+      const rawEnd = minutesFromTop(ev.ends_at, key) - TOP_HOUR * 60;
+      const endMin = Math.max(startMin + 20, Math.min(DAY_MINUTES, rawEnd));
+      return {
+        ...ev,
+        startMin,
+        endMin,
+        topPct: (startMin / DAY_MINUTES) * 100,
+        heightPct: Math.max(2.5, ((endMin - startMin) / DAY_MINUTES) * 100)
+      };
+    });
+    const [y, m, d] = key.split('-').map(Number);
+    const label = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' });
+    return {
+      key, label, dayNum: d, isToday: key === today,
+      allDay, timed: assignLanes(timed)
+    };
+  });
+
+  // Agenda grouped by day
+  const agenda = [];
+  list.forEach((ev) => {
+    const key = fmt.phtDateKey(ev.starts_at);
+    let group = agenda.find((g) => g.key === key);
+    if (!group) { group = { key, label: fmt.keyToLabel(key), events: [] }; agenda.push(group); }
+    group.events.push(ev);
+  });
+  agenda.sort((a, b) => a.key.localeCompare(b.key));
+
+  const [y2, m2, d2] = dateKey.split('-').map(Number);
+  const longLabel = new Date(Date.UTC(y2, m2 - 1, d2)).toLocaleDateString('en-US', {
+    weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC'
+  });
+
+  let prevDate;
+  let nextDate;
+  if (view === 'month' || view === 'agenda') {
+    prevDate = month === 1 ? `${year - 1}-12-01` : `${year}-${pad(month - 1)}-01`;
+    nextDate = month === 12 ? `${year + 1}-01-01` : `${year}-${pad(month + 1)}-01`;
+  } else if (view === 'week') {
+    prevDate = addDaysKey(fromKey, -7);
+    nextDate = addDaysKey(fromKey, 7);
+  } else {
+    prevDate = addDaysKey(dateKey, -1);
+    nextDate = addDaysKey(dateKey, 1);
+  }
+
+  const queryString = (overrides = {}) => {
+    const params = new URLSearchParams();
+    const values = { view, date: dateKey, type: filters.type, room: filters.room, status: filters.status, conflicts: filters.conflicts ? '1' : '', ...overrides };
+    Object.entries(values).forEach(([k, v]) => { if (v) params.set(k, v); });
+    return params.toString();
+  };
 
   res.render('pages/calendar', {
     title: 'Calendar',
     active: 'calendar',
+    view,
+    dateKey,
+    longLabel,
+    fromKey,
+    toKey,
     weeks,
-    monthLabel: fmt.monthLabel(parsed.year, parsed.month),
-    monthKey: `${parsed.year}-${String(parsed.month).padStart(2, '0')}`,
-    prevMonth: `${prev.year}-${String(prev.month).padStart(2, '0')}`,
-    nextMonth: `${next.year}-${String(next.month).padStart(2, '0')}`,
-    selectedDay,
-    selectedLabel: selectedDay ? fmt.keyToLabel(selectedDay) : null,
+    columns,
     agenda,
-    weekdayNames: ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']
+    list,
+    filters,
+    rooms: rooms.list(ws),
+    types: TYPES,
+    monthLabel: fmt.monthLabel(year, month),
+    prevDate,
+    nextDate,
+    queryString,
+    topHour: TOP_HOUR,
+    bottomHour: BOTTOM_HOUR,
+    hours: Array.from({ length: BOTTOM_HOUR - TOP_HOUR }, (_, i) => TOP_HOUR + i),
+    weekdays: ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']
   });
 });
 

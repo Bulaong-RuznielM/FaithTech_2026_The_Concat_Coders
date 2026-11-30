@@ -1,7 +1,8 @@
-const crypto = require('node:crypto');
 const { getDb, tx } = require('./index');
 const { hashPassword } = require('../auth/password');
 const { todayKey } = require('../lib/format');
+const { templateFor, checklistFor } = require('../lib/event-templates');
+const recurrence = require('../lib/recurrence');
 const config = require('../config');
 
 // ---- helpers ---------------------------------------------------------------
@@ -14,8 +15,12 @@ const LAST = ['Cruz', 'Santos', 'Reyes', 'Garcia', 'Mendoza', 'Bautista', 'Ramos
 const GROUPS = ['Worship', 'Youth', 'Ushers', 'Media', 'Kids', 'Admin', 'Outreach'];
 const ROLES = ['Member', 'Member', 'Member', 'Volunteer', 'Volunteer', 'Leader'];
 
+const ROOMS = [
+  ['Main Auditorium', 700, 30], ['Youth Hall', 120, 30], ['Fellowship Hall', 80, 30],
+  ['Prayer Room', 60, 15], ['Conference Room', 24, 15]
+];
+
 function phtIso(y, m, d, h = 9, min = 0) {
-  // Manila is UTC+8 year-round; store UTC.
   return new Date(Date.UTC(y, m - 1, d, h - 8, min, 0)).toISOString();
 }
 
@@ -25,20 +30,32 @@ function addDays(base, days) {
   return d;
 }
 
-function phtToday() {
-  const key = todayKey();
-  const [y, m, d] = key.split('-').map(Number);
-  return { y, m, d, date: new Date(Date.UTC(y, m - 1, d)) };
+function toKey(d) {
+  return new Date(d).toISOString().slice(0, 10);
 }
 
-function nextWeekday(fromUtc, dow) {
-  // dow: 0 = Sunday. Returns a UTC date at 00:00 whose calendar day matches.
-  const d = new Date(fromUtc);
-  const diff = (dow - d.getUTCDay() + 7) % 7;
-  return addDays(d, diff);
+function phtToday() {
+  const [y, m, d] = todayKey().split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d));
+}
+
+function phtKeyOf(iso) {
+  return new Date(new Date(iso).getTime() + 8 * 3600 * 1000).toISOString().slice(0, 10);
 }
 
 function pick(arr, i) { return arr[i % arr.length]; }
+
+function insertRooms(conn, workspaceId) {
+  ROOMS.forEach(([name, capacity, buffer]) => {
+    conn.prepare('INSERT OR IGNORE INTO rooms (workspace_id, name, capacity, buffer_min) VALUES (?,?,?,?)')
+      .run(workspaceId, name, capacity, buffer);
+  });
+}
+
+function roomId(conn, workspaceId, name) {
+  const row = conn.prepare('SELECT id FROM rooms WHERE workspace_id = ? AND name = ?').get(workspaceId, name);
+  return row ? row.id : null;
+}
 
 // ---- content ---------------------------------------------------------------
 function seedContent(conn, workspaceId, userId, opts = {}) {
@@ -63,74 +80,186 @@ function seedContent(conn, workspaceId, userId, opts = {}) {
     members.push({ id: Number(res.lastInsertRowid), name, group, role });
   }
 
-  // Events: ten weeks, starting four Sundays back so there is history and the current week has midweek events.
-  const sunday = nextWeekday(today.date, 0);
-  const firstSunday = addDays(sunday, -7 * 4);
-  const events = [];
-  const pushEvent = (title, category, start, end, location, room, capacity, attendance, description) => {
-    const status = new Date(start).getTime() < now.getTime() ? 'past' : 'upcoming';
+  insertRooms(conn, workspaceId);
+  const byGroup = (group) => members.filter((m) => m.group === group && m.status !== 'inactive');
+
+  function addEvent(data) {
+    const tpl = templateFor(data.event_type);
+    const roomName = data.room || tpl.room;
+    const rid = data.room_id !== undefined ? data.room_id : roomId(conn, workspaceId, roomName);
+    const capacity = data.capacity !== undefined ? data.capacity : (rid ? ROOMS.find((r) => r[0] === roomName)?.[1] || 0 : 0);
+    const start = new Date(data.starts_at);
+    const end = new Date(data.ends_at);
+    const setup = data.setup_at || new Date(start.getTime() - (data.setup_min ?? 30) * 60000).toISOString();
+    const teardown = data.teardown_at || new Date(end.getTime() + (data.teardown_min ?? 15) * 60000).toISOString();
+    const status = data.status || (start.getTime() < now.getTime() ? 'completed' : 'published');
     const res = conn.prepare(
-      `INSERT INTO events (workspace_id, title, description, category, starts_at, ends_at, location, room, capacity, attendance, status)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?)`
-    ).run(workspaceId, title, description, category, start, end, location, room, capacity, attendance, status);
-    events.push(Number(res.lastInsertRowid));
-    return Number(res.lastInsertRowid);
+      `INSERT INTO events
+        (workspace_id, title, description, event_type, category, starts_at, ends_at, all_day,
+         setup_at, teardown_at, location, room, room_id, capacity, expected_attendance, attendance,
+         status, series_id, occurrence_date, visibility, notes, created_by, created_at, updated_at)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
+    ).run(
+      workspaceId, data.title, data.description || null, data.event_type, data.event_type,
+      data.starts_at, data.ends_at, data.all_day ? 1 : 0, setup, teardown,
+      data.location || roomName, roomName, rid, capacity,
+      data.expected_attendance ?? null, data.attendance ?? null, status,
+      data.series_id || null, data.occurrence_date || null,
+      data.visibility || 'internal', data.notes || null, userId,
+      new Date().toISOString(), new Date().toISOString()
+    );
+    const id = Number(res.lastInsertRowid);
+    tpl.roles.forEach(([role, count]) => {
+      conn.prepare('INSERT OR IGNORE INTO event_roles (event_id, role_name, needed_count) VALUES (?,?,?)')
+        .run(id, role, count);
+    });
+    checklistFor(data.event_type, data.starts_at).forEach((item) => {
+      conn.prepare('INSERT INTO event_checklist (event_id, title, due_at, template_key) VALUES (?,?,?,?)')
+        .run(id, item.title, item.dueAt, item.templateKey);
+    });
+    if (status === 'completed') {
+      conn.prepare('UPDATE event_checklist SET done = 1 WHERE event_id = ?').run(id);
+    }
+    for (let i = 0; i < 4; i++) {
+      conn.prepare('INSERT INTO event_history (event_id, user_id, action, meta_json) VALUES (?,?,?,?)')
+        .run(id, userId, 'created', JSON.stringify({ title: data.title, status }));
+    }
+    return id;
+  }
+
+  // Series
+  const seriesDefs = [
+    {
+      title: 'Sunday Service', type: 'Service', room: 'Main Auditorium', freq: 'weekly', weekday: 0,
+      start: '09:00', end: '11:00', expected: 620, setup: 30, teardown: 15,
+      description: 'Weekly worship gathering with kids ministry and coffee after the service.'
+    },
+    {
+      title: 'Youth Night', type: 'Youth', room: 'Youth Hall', freq: 'weekly', weekday: 3,
+      start: '18:30', end: '20:30', expected: 90, setup: 15, teardown: 15,
+      description: 'Games, worship and a short talk for grades 7 to 12.'
+    },
+    {
+      title: 'Prayer Meeting', type: 'Prayer', room: 'Prayer Room', freq: 'weekly', weekday: 5,
+      start: '19:00', end: '20:00', expected: 30, setup: 10, teardown: 10,
+      description: 'A quiet hour of guided prayer for the church and the city.'
+    },
+    {
+      title: 'Leaders Meeting', type: 'Leaders Meeting', room: 'Conference Room', freq: 'monthly',
+      weekday: 6, monthlyNth: 1, start: '10:00', end: '11:30', expected: 18, setup: 15, teardown: 10,
+      description: 'Monthly planning for ministry leads.'
+    }
+  ];
+
+  const seriesIds = [];
+  seriesDefs.forEach((s) => {
+    const startsOn = toKey(addDays(today, -28));
+    const res = conn.prepare(
+      `INSERT INTO event_series (workspace_id, title, description, event_type, room_id, freq, weekday,
+        monthly_nth, start_time, end_time, starts_on, until, setup_min, teardown_min, expected_attendance, created_by)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
+    ).run(workspaceId, s.title, s.description, s.type, roomId(conn, workspaceId, s.room), s.freq, s.weekday,
+      s.monthlyNth || null, s.start, s.end, startsOn, null, s.setup, s.teardown, s.expected, userId);
+    seriesIds.push({ id: Number(res.lastInsertRowid), ...s });
+  });
+
+  const fromKey = toKey(addDays(today, -28));
+  const toKeyStr = toKey(addDays(today, 56));
+  const attendanceByWeek = [560, 578, 590, 612, 598, 641, 623, 655];
+  const eventBuckets = {};
+
+  seriesIds.forEach((s) => {
+    const row = conn.prepare('SELECT * FROM event_series WHERE id = ?').get(s.id);
+    const occurrences = recurrence.occurrencesBetween(
+      { ...row, monthlyNth: row.monthly_nth },
+      fromKey, toKeyStr
+    );
+    eventBuckets[s.title] = [];
+    occurrences.forEach((occ, index) => {
+      const isPast = new Date(occ.startsAt).getTime() < now.getTime();
+      let attendance = null;
+      if (s.title === 'Sunday Service' && isPast) attendance = attendanceByWeek[index % attendanceByWeek.length];
+      if (s.title === 'Youth Night' && isPast) attendance = 80 + (index % 8) * 2;
+      const id = addEvent({
+        title: s.title, description: s.description, event_type: s.type,
+        starts_at: occ.startsAt, ends_at: occ.endsAt, room: s.room,
+        expected_attendance: s.expected, attendance,
+        series_id: s.id, occurrence_date: occ.occurrenceDate,
+        status: isPast ? 'completed' : 'published',
+        setup_min: s.setup, teardown_min: s.teardown
+      });
+      eventBuckets[s.title].push({ id, startsAt: occ.startsAt, isPast });
+    });
+  });
+
+  // Assignments for the next four Sunday services and Youth Nights.
+  const assign = (eventId, group, count, status = 'confirmed', roleName = group) => {
+    const people = byGroup(group).slice(0, count);
+    people.forEach((m, i) => {
+      conn.prepare(
+        'INSERT OR IGNORE INTO event_assignments (event_id, member_id, role_name, status, is_lead, responded_at) VALUES (?,?,?,?,?,?)'
+      ).run(eventId, m.id, roleName, i === 0 && status === 'confirmed' ? 'confirmed' : status, i === 0 ? 1 : 0, new Date().toISOString());
+    });
+  };
+  const upcomingSundays = (eventBuckets['Sunday Service'] || []).filter((e) => !e.isPast).slice(0, 4);
+  upcomingSundays.forEach((e) => {
+    assign(e.id, 'Worship', 4);
+    assign(e.id, 'Ushers', 4);
+    assign(e.id, 'Media', 2, 'invited');
+    assign(e.id, 'Kids', 3);
+    conn.prepare("UPDATE event_checklist SET done = 1 WHERE event_id = ? AND template_key = 'confirm-volunteers'").run(e.id);
+  });
+  const upcomingYouth = (eventBuckets['Youth Night'] || []).filter((e) => !e.isPast).slice(0, 3);
+  upcomingYouth.forEach((e) => assign(e.id, 'Youth', 3, 'confirmed', 'Youth Leaders'));
+
+  // One-off events
+  const nextSunday = addDays(today, (7 - today.getUTCDay()) % 7 || 7);
+  const allDay = (startDate, days) => {
+    const start = new Date(Date.UTC(startDate.getUTCFullYear(), startDate.getUTCMonth(), startDate.getUTCDate(), 0, 0, 0) - 8 * 3600 * 1000);
+    const end = new Date(start.getTime() + days * 86400000 - 60000);
+    return { start: start.toISOString(), end: end.toISOString() };
   };
 
-  for (let w = 0; w < 10; w++) {
-    const sun = addDays(firstSunday, w * 7);
-    const sunStart = phtIso(sun.getUTCFullYear(), sun.getUTCMonth() + 1, sun.getUTCDate(), 9, 0);
-    const isPastSunday = new Date(sunStart).getTime() < now.getTime();
-    const attendance = isPastSunday ? [560, 578, 590, 612, 598, 641, 623, 655][w] : null;
-    pushEvent('Sunday Service', 'Service',
-      sunStart,
-      phtIso(sun.getUTCFullYear(), sun.getUTCMonth() + 1, sun.getUTCDate(), 11, 0),
-      'Main Auditorium', 'Ground floor', 700,
-      attendance,
-      'Weekly worship gathering with kids ministry and coffee after the service.');
-
-    const wed = addDays(firstSunday, w * 7 + 3);
-    pushEvent('Youth Night', 'Youth',
-      phtIso(wed.getUTCFullYear(), wed.getUTCMonth() + 1, wed.getUTCDate(), 18, 30),
-      phtIso(wed.getUTCFullYear(), wed.getUTCMonth() + 1, wed.getUTCDate(), 20, 30),
-      'Youth Hall', '2nd floor', 120, null,
-      'Games, worship and a short talk for grades 7 to 12.');
-
-    const fri = addDays(firstSunday, w * 7 + 5);
-    pushEvent('Prayer Meeting', 'Prayer',
-      phtIso(fri.getUTCFullYear(), fri.getUTCMonth() + 1, fri.getUTCDate(), 19, 0),
-      phtIso(fri.getUTCFullYear(), fri.getUTCMonth() + 1, fri.getUTCDate(), 20, 0),
-      'Prayer Room', '3rd floor', 60, null,
-      'A quiet hour of guided prayer for the church and the city.');
-  }
-  // One-off events
-  const sat = addDays(sunday, 12);
-  pushEvent('Leaders Meeting', 'Meeting',
-    phtIso(sat.getUTCFullYear(), sat.getUTCMonth() + 1, sat.getUTCDate(), 10, 0),
-    phtIso(sat.getUTCFullYear(), sat.getUTCMonth() + 1, sat.getUTCDate(), 11, 30),
-    'Conference Room', '2nd floor', 24, null, 'Monthly planning for ministry leads.');
-  const sat2 = addDays(sunday, 19);
-  pushEvent('Volunteer Training', 'Training',
-    phtIso(sat2.getUTCFullYear(), sat2.getUTCMonth() + 1, sat2.getUTCDate(), 13, 0),
-    phtIso(sat2.getUTCFullYear(), sat2.getUTCMonth() + 1, sat2.getUTCDate(), 16, 0),
-    'Fellowship Hall', 'Ground floor', 80, null, 'Onboarding for new ushers, media and kids ministry volunteers.');
-  const sat3 = addDays(sunday, 26);
-  pushEvent('Community Outreach', 'Outreach',
-    phtIso(sat3.getUTCFullYear(), sat3.getUTCMonth() + 1, sat3.getUTCDate(), 8, 0),
-    phtIso(sat3.getUTCFullYear(), sat3.getUTCMonth() + 1, sat3.getUTCDate(), 12, 0),
-    'Barangay Hall', 'Courtyard', 150, null, 'Food packs and a short program with partner barangays.');
-
-  // Volunteer assignments for the next few upcoming events
-  const upcoming = conn.prepare(
-    'SELECT id, title FROM events WHERE workspace_id = ? AND starts_at > ? ORDER BY starts_at LIMIT 5'
-  ).all(workspaceId, now.toISOString());
-  const assignRoles = ['Worship', 'Ushers', 'Media', 'Kids'];
-  upcoming.forEach((ev, idx) => {
-    const chosen = members.filter((m) => m.group === assignRoles[idx % assignRoles.length]).slice(0, 4);
-    chosen.forEach((m) => {
-      conn.prepare('INSERT OR IGNORE INTO event_volunteers (workspace_id, event_id, member_id, role) VALUES (?,?,?,?)')
-        .run(workspaceId, ev.id, m.id, m.group);
+  const oneOffs = [
+    { title: 'Volunteer Training', type: 'Training', days: 13, start: '13:00', end: '16:00', room: 'Fellowship Hall', expected: 40,
+      description: 'Onboarding for new ushers, media and kids ministry volunteers.' },
+    { title: 'Community Outreach', type: 'Outreach', days: 20, start: '08:00', end: '12:00', room: 'Barangay Hall', expected: 120,
+      description: 'Food packs and a short program with partner barangays.' },
+    { title: 'Marriage Workshop', type: 'Conference', days: 27, start: '15:00', end: '18:00', room: 'Main Auditorium', expected: 180,
+      description: 'A half-day workshop for couples preparing for marriage.' },
+    { title: 'Funeral Service', type: 'Funeral', days: 10, start: '14:00', end: '16:00', room: 'Main Auditorium', expected: 120,
+      description: 'Memorial service for the family of the late Mr. Reyes.' },
+    { title: 'Baptism Sunday', type: 'Baptism', days: 21, start: '11:30', end: '12:30', room: 'Main Auditorium', expected: 90,
+      description: 'Water baptism for eight candidates after the morning service.' }
+  ];
+  oneOffs.forEach((o) => {
+    const d = addDays(nextSunday, o.days);
+    const [sh, sm] = o.start.split(':').map(Number);
+    const [eh, em] = o.end.split(':').map(Number);
+    addEvent({
+      title: o.title, description: o.description, event_type: o.type,
+      starts_at: phtIso(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate(), sh, sm),
+      ends_at: phtIso(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate(), eh, em),
+      room: o.room, expected_attendance: o.expected, status: 'published'
     });
+  });
+
+  // Multi-day retreat
+  const retreatStart = addDays(nextSunday, 34);
+  const retreat = allDay(retreatStart, 3);
+  addEvent({
+    title: 'Church Retreat', description: 'Three days of teaching, rest and team building for the whole church.',
+    event_type: 'Retreat', starts_at: retreat.start, ends_at: retreat.end, all_day: 1,
+    room: null, room_id: null, location: 'Rizal Retreat Center', expected_attendance: 80, status: 'published'
+  });
+
+  // Deliberate demo conflict: overlaps the Sunday Service in the same room.
+  const conflictDate = addDays(nextSunday, 21);
+  addEvent({
+    title: 'Media Team Workshop (demo conflict)', description: 'Example of a room double-booking. Delete or move this event to clear the warning.',
+    event_type: 'Training', starts_at: phtIso(conflictDate.getUTCFullYear(), conflictDate.getUTCMonth() + 1, conflictDate.getUTCDate(), 10, 0),
+    ends_at: phtIso(conflictDate.getUTCFullYear(), conflictDate.getUTCMonth() + 1, conflictDate.getUTCDate(), 12, 0),
+    room: 'Main Auditorium', expected_attendance: 15, status: 'published'
   });
 
   // Announcements
@@ -149,8 +278,7 @@ function seedContent(conn, workspaceId, userId, opts = {}) {
     conn.prepare(
       `INSERT INTO announcements (workspace_id, title, body, status, pinned, author_name, published_at, created_at)
        VALUES (?,?,?,?,?,?,?,?)`
-    ).run(workspaceId, title, body, status, pinned,
-      adminName, status === 'published' ? created : null, created);
+    ).run(workspaceId, title, body, status, pinned, adminName, status === 'published' ? created : null, created);
   });
 
   // Tasks
@@ -176,7 +304,7 @@ function seedContent(conn, workspaceId, userId, opts = {}) {
       .run(workspaceId, title, assignee, due, done, priority);
   });
 
-  // Notes for the demo admin
+  // Notes
   const notes = [
     'Call the youth leader about Friday setup',
     'Confirm projector with media team',
@@ -195,7 +323,6 @@ function seedContent(conn, workspaceId, userId, opts = {}) {
 function resetDemo() {
   const conn = getDb();
   return tx((c) => {
-    // Only the demo workspace is rebuilt. Registered workspaces are preserved.
     const existing = c.prepare('SELECT workspace_id FROM users WHERE email = ?').get(config.demoEmail);
     if (existing) c.prepare('DELETE FROM workspaces WHERE id = ?').run(existing.workspace_id);
     const ws = c.prepare('INSERT INTO workspaces (name) VALUES (?)').run(config.churchName);
@@ -228,13 +355,10 @@ if (require.main === module) {
   const db = getDb();
   const existing = db.prepare('SELECT workspace_id FROM users WHERE email = ?').get(config.demoEmail);
   if (existing && !reset) {
-    // eslint-disable-next-line no-console
     console.log(`Demo workspace already exists (workspace ${existing.workspace_id}). Use "npm run reset" to rebuild it.`);
     process.exit(0);
   }
   const { workspaceId, userId } = resetDemo();
-  // eslint-disable-next-line no-console
   console.log(`${existing ? 'Reset' : 'Seeded'} "${config.churchName}" (workspace ${workspaceId}, admin ${userId}).`);
-  // eslint-disable-next-line no-console
   console.log(`Demo login: ${config.demoEmail} / ${config.demoPassword}`);
 }

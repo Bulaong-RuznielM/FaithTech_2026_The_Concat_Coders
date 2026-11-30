@@ -2,66 +2,275 @@
 
 <a class="back-link" href="/app/events"><%- icon('chevleft', 16) %> Back to events</a>
 
-<div class="detail-hero">
-  <div class="detail-hero-copy">
-    <div class="event-top">
-      <div class="inline-group">
-        <span class="date-chip large"><small><%= fmt.fmtWeekday(event.starts_at).slice(0, 3) %></small><strong><%= fmt.fmtDayNum(event.starts_at) %></strong></span>
-        <span class="tag"><%= event.category %></span>
-      </div>
-      <div class="inline-group">
-        <% if (isPast) { %><span class="badge badge-neutral">Past event</span><% } else { %><span class="badge badge-live"><span class="dot"></span>Upcoming</span><% } %>
-      </div>
-    </div>
-    <h1 class="page-title"><%= event.title %></h1>
-    <p class="page-sub"><%= event.description || 'No description yet.' %></p>
+<header class="event-detail-head">
+  <div class="inline-group">
+    <span class="badge badge-orange"><%= event.event_type %></span>
+    <span class="badge status-badge status-<%= event.status %>"><%= event.status %></span>
+    <% if (event.series_id) { %><span class="badge badge-neutral">Recurring</span><% } %>
+    <% if (conflicts.length) { %><span class="badge badge-warning"><%- icon('bell', 11) %> <%= conflicts.length %> conflict<%= conflicts.length === 1 ? '' : 's' %></span><% } %>
   </div>
-</div>
+  <h1 class="page-title"><%= event.title %></h1>
+  <p class="page-sub">
+    <%= fmt.fmtDate(event.starts_at) %> · <%= event.all_day ? 'All day' : fmt.fmtTime(event.starts_at) + ' – ' + fmt.fmtTime(event.ends_at) %>
+    · <%= event.room_name || event.location %>
+  </p>
+  <p class="caption" data-utc="<%= event.starts_at %>">Converts to your local timezone</p>
 
-<div class="detail-grid">
-  <section class="panel" aria-labelledby="details-head">
-    <h2 id="details-head">Event details</h2>
-    <dl class="detail-list">
-      <div>
-        <dt><%- icon('clock', 16) %> Date and time</dt>
-        <dd>
-          <%= fmt.fmtDate(event.starts_at) %> · <%= fmt.fmtTime(event.starts_at) %> – <%= fmt.fmtTime(event.ends_at) %> PHT
-          <small class="accent-text" data-utc="<%= event.starts_at %>" data-local>Converts to your local timezone</small>
-        </dd>
-      </div>
-      <div>
-        <dt><%- icon('pin', 16) %> Location</dt>
-        <dd><%= event.location %><%= event.room ? ' · ' + event.room : '' %></dd>
-      </div>
-      <div>
-        <dt><%- icon('users', 16) %> Capacity</dt>
-        <dd><%= event.capacity ? event.capacity + ' seats' : 'No limit set' %></dd>
-      </div>
-      <% if (event.attendance) { %>
+  <div class="actions event-detail-actions">
+    <a class="btn btn-secondary" href="/app/events/<%= event.id %>/edit"><%- icon('edit', 16) %> Edit</a>
+    <% if (event.status === 'draft' || event.status === 'pending') { %>
+      <form method="post" action="/app/events/<%= event.id %>/status"><input type="hidden" name="action" value="approve"><button class="btn btn-primary" type="submit"><%- icon('check', 16) %> Approve</button></form>
+    <% } %>
+    <% if (event.status === 'draft' || event.status === 'pending' || event.status === 'approved') { %>
+      <form method="post" action="/app/events/<%= event.id %>/status"><input type="hidden" name="action" value="publish"><button class="btn btn-secondary" type="submit">Publish</button></form>
+    <% } %>
+    <% if (event.status === 'published') { %>
+      <form class="inline-form" method="post" action="/app/events/<%= event.id %>/status">
+        <input type="hidden" name="action" value="complete">
+        <input class="inline-number" type="number" name="attendance" min="0" placeholder="Attendance" value="<%= event.attendance || '' %>" aria-label="Actual attendance">
+        <button class="btn btn-secondary" type="submit">Mark complete</button>
+      </form>
+      <form class="inline-form" method="post" action="/app/events/<%= event.id %>/status" data-confirm="Cancel this event?">
+        <input type="hidden" name="action" value="cancel">
+        <input class="inline-text" type="text" name="reason" placeholder="Cancel reason" aria-label="Cancel reason">
+        <button class="btn btn-ghost danger" type="submit">Cancel event</button>
+      </form>
+    <% } %>
+  </div>
+</header>
+
+<nav class="tabs detail-tabs" aria-label="Event sections">
+  <% [['overview','Overview'],['team','Team'],['planning','Planning'],['conflicts','Conflicts'],['history','History']].forEach(([key, label]) => { %>
+    <a class="tab <%= tab === key ? 'is-active' : '' %>" href="/app/events/<%= event.id %>?tab=<%= key %>" aria-current="<%= tab === key ? 'page' : 'false' %>"><%= label %><% if (key === 'conflicts' && conflicts.length) { %> (<%= conflicts.length %>)<% } %></a>
+  <% }) %>
+</nav>
+
+<% if (tab === 'overview') { %>
+  <div class="detail-grid">
+    <section class="panel">
+      <h2>When and where</h2>
+      <dl class="detail-list">
+        <div><dt><%- icon('calendar', 16) %> Date</dt><dd><%= fmt.fmtDate(event.starts_at) %><small><%= fmt.fmtDateYear(event.starts_at) %></small></dd></div>
+        <div><dt><%- icon('clock', 16) %> Time</dt><dd><%= event.all_day ? 'All day' : fmt.fmtTime(event.starts_at) + ' – ' + fmt.fmtTime(event.ends_at) + ' PHT' %><small>Setup <%= fmt.fmtTime(event.setup_at) %> · teardown <%= fmt.fmtTime(event.teardown_at) %></small></dd></div>
+        <div><dt><%- icon('pin', 16) %> Room</dt><dd><%= event.room_name || 'No room' %><%= event.location && event.location !== event.room_name ? ' · ' + event.location : '' %><small><%= event.room_capacity ? event.room_capacity + ' capacity' : 'No fixed capacity' %></small></dd></div>
+        <div><dt><%- icon('users', 16) %> Attendance</dt><dd><%= event.attendance ? event.attendance + ' actual' : (event.expected_attendance ? event.expected_attendance + ' expected' : 'Not set') %></dd></div>
+        <% if (event.registration_required) { %>
+          <div><dt><%- icon('check', 16) %> Registration</dt><dd>Required<%= event.registration_capacity ? ' · ' + event.registration_capacity + ' slots' : '' %><%= event.registration_deadline ? ' · by ' + event.registration_deadline : '' %></dd></div>
+        <% } %>
+      </dl>
+    </section>
+
+    <section class="panel">
+      <h2>Readiness</h2>
+      <% const rolesPct = event.roles_needed ? Math.round((event.roles_filled / event.roles_needed) * 100) : 0; %>
+      <% const checkPct = event.checklist_total ? Math.round((event.checklist_done / event.checklist_total) * 100) : 0; %>
+      <div class="readiness">
         <div>
-          <dt><%- icon('check', 16) %> Attendance</dt>
-          <dd><%= event.attendance %> people</dd>
+          <span class="meter-label">Team <%= event.roles_filled %>/<%= event.roles_needed %></span>
+          <span class="meter-track"><span class="meter-fill" style="width:<%= rolesPct %>%"></span></span>
         </div>
-      <% } %>
-    </dl>
-  </section>
+        <div>
+          <span class="meter-label">Checklist <%= event.checklist_done %>/<%= event.checklist_total %></span>
+          <span class="meter-track"><span class="meter-fill secondary" style="width:<%= checkPct %>%"></span></span>
+        </div>
+      </div>
+      <p class="caption"><%= conflicts.length ? conflicts.length + ' conflict(s) need attention.' : 'No conflicts detected.' %></p>
+      <div class="quick-links">
+        <a class="btn btn-secondary btn-sm" href="/app/events/<%= event.id %>?tab=team">Manage team</a>
+        <a class="btn btn-secondary btn-sm" href="/app/events/<%= event.id %>?tab=planning">Checklist</a>
+      </div>
+    </section>
 
-  <section class="panel" aria-labelledby="team-head">
-    <h2 id="team-head">Volunteer roster</h2>
-    <% if (!event.volunteers.length) { %>
-      <p class="muted">No volunteers assigned yet.</p>
-    <% } else { %>
-      <ul class="roster">
-        <% event.volunteers.forEach((m) => { %>
+    <section class="panel">
+      <h2>About this event</h2>
+      <p><%= event.description || 'No description yet.' %></p>
+      <% if (event.notes) { %><h3>Planning notes</h3><p class="muted"><%= event.notes %></p><% } %>
+        <% if (event.contact_member_id) { %>
+          <p class="caption">Contact: <%= event.contact_name || 'Member #' + event.contact_member_id %></p>
+        <% } %>
+      <% if (event.cancel_reason) { %><p class="form-error">Cancelled: <%= event.cancel_reason %></p><% } %>
+    </section>
+  </div>
+<% } %>
+
+<% if (tab === 'team') { %>
+  <div class="detail-grid">
+    <section class="panel">
+      <h2>Roles needed</h2>
+      <div class="role-list">
+        <% event.roles.forEach((role) => { %>
+          <div class="role-row">
+            <div>
+              <strong><%= role.role_name %></strong>
+              <small><%= role.confirmed %>/<%= role.needed_count %> confirmed</small>
+            </div>
+            <span class="meter-track"><span class="meter-fill" style="width:<%= role.needed_count ? Math.min(100, Math.round((role.confirmed / role.needed_count) * 100)) : 0 %>%"></span></span>
+            <form method="post" action="/app/events/<%= event.id %>/roles/<%= role.id %>/delete"><button class="icon-btn sm danger" type="submit" aria-label="Remove <%= role.role_name %> role"><%- icon('trash', 14) %></button></form>
+          </div>
+        <% }) %>
+      </div>
+      <form class="inline-form" method="post" action="/app/events/<%= event.id %>/roles">
+        <input class="inline-text" type="text" name="role_name" placeholder="New role" required aria-label="New role name">
+        <input class="inline-number" type="number" name="needed_count" min="1" value="1" aria-label="People needed">
+        <button class="btn btn-secondary btn-sm" type="submit">Add role</button>
+      </form>
+    </section>
+
+    <section class="panel">
+      <h2>Assigned team</h2>
+      <% if (!event.assignments.length) { %><p class="muted">Nobody assigned yet. Use the suggestions below.</p><% } %>
+      <ul class="assignment-list">
+        <% event.assignments.forEach((a) => { %>
           <li>
-            <span class="avatar sm" aria-hidden="true"><%= initials(m.name) %></span>
-            <span class="user-meta"><strong><%= m.name %></strong><small><%= m.role %><%= m.role !== m.group_name ? ' · ' + m.group_name : '' %></small></span>
+            <span class="avatar sm" aria-hidden="true"><%= initials(a.name) %></span>
+            <span class="assignment-body"><strong><%= a.name %><% if (a.is_lead) { %> <span class="badge badge-orange">Lead</span><% } %></strong><small><%= a.role_name %> · <%= a.group_name %></small></span>
+            <span class="badge status-badge status-<%= a.status %>"><%= a.status %></span>
+            <span class="inline-actions">
+              <% ['confirmed','declined','invited'].filter((s) => s !== a.status).forEach((s) => { %>
+                <form method="post" action="/app/events/<%= event.id %>/assignments/<%= a.id %>/status"><input type="hidden" name="status" value="<%= s %>"><button class="btn btn-ghost btn-sm" type="submit"><%= s %></button></form>
+              <% }) %>
+              <form method="post" action="/app/events/<%= event.id %>/assignments/<%= a.id %>/delete"><button class="icon-btn sm danger" type="submit" aria-label="Remove <%= a.name %>"><%- icon('close', 14) %></button></form>
+            </span>
           </li>
         <% }) %>
       </ul>
+      <form class="inline-form" method="post" action="/app/events/<%= event.id %>/assign">
+        <select name="role_name" aria-label="Role">
+          <% event.roles.forEach((r) => { %><option value="<%= r.role_name %>"><%= r.role_name %></option><% }) %>
+        </select>
+        <select name="member_id" aria-label="Member">
+          <% members.forEach((m) => { %><option value="<%= m.id %>"><%= m.name %> (<%= m.group_name %>)</option><% }) %>
+        </select>
+        <label class="checkbox"><input type="checkbox" name="is_lead" value="1"> Lead</label>
+        <button class="btn btn-secondary btn-sm" type="submit">Assign</button>
+      </form>
+    </section>
+
+    <section class="panel">
+      <h2>Suggested volunteers</h2>
+      <p class="caption">Active members in the matching group who are free at this time, least recently scheduled first.</p>
+      <% event.roles.forEach((role) => { const people = suggestions[role.role_name] || []; %>
+        <div class="suggestion-group">
+          <h3><%= role.role_name %></h3>
+          <% if (!people.length) { %><p class="muted">No free members in this group.</p><% } %>
+          <% people.forEach((m) => { %>
+            <form class="suggestion-row" method="post" action="/app/events/<%= event.id %>/assign">
+              <input type="hidden" name="role_name" value="<%= role.role_name %>">
+              <input type="hidden" name="member_id" value="<%= m.id %>">
+              <span class="avatar sm" aria-hidden="true"><%= initials(m.name) %></span>
+              <span class="assignment-body"><strong><%= m.name %></strong><small><%= m.group_name %> · <%= m.role %></small></span>
+              <button class="btn btn-ghost btn-sm" type="submit">Assign</button>
+            </form>
+          <% }) %>
+        </div>
+      <% }) %>
+    </section>
+  </div>
+<% } %>
+
+<% if (tab === 'planning') { %>
+  <div class="detail-grid">
+    <section class="panel">
+      <h2>Checklist</h2>
+      <ul class="checklist">
+        <% event.checklist.forEach((item) => { %>
+          <li class="<%= item.done ? 'is-done' : '' %>">
+            <form method="post" action="/app/events/<%= event.id %>/checklist/<%= item.id %>/toggle">
+              <button class="task-check <%= item.done ? 'is-checked' : '' %>" type="submit" aria-label="<%= item.done ? 'Reopen' : 'Complete' %>: <%= item.title %>"><% if (item.done) { %><%- icon('check', 14) %><% } %></button>
+            </form>
+            <span class="checklist-body"><strong><%= item.title %></strong><small><%= item.due_at ? 'Due ' + fmt.fmtDate(item.due_at) : 'No due date' %><%= item.assignee_name ? ' · ' + item.assignee_name : '' %></small></span>
+            <form method="post" action="/app/events/<%= event.id %>/checklist/<%= item.id %>/delete"><button class="icon-btn sm danger" type="submit" aria-label="Delete: <%= item.title %>"><%- icon('trash', 14) %></button></form>
+          </li>
+        <% }) %>
+      </ul>
+      <form class="inline-form" method="post" action="/app/events/<%= event.id %>/checklist">
+        <input class="inline-text" type="text" name="title" placeholder="New checklist item" required aria-label="New checklist item">
+        <input class="inline-date" type="date" name="due_at" aria-label="Due date">
+        <button class="btn btn-secondary btn-sm" type="submit">Add</button>
+      </form>
+    </section>
+
+    <section class="panel">
+      <h2>Run of show</h2>
+      <% if (!event.schedule.length) { %><p class="muted">No schedule items yet.</p><% } %>
+      <ul class="schedule-list">
+        <% event.schedule.forEach((s) => { %>
+          <li>
+            <span class="schedule-time"><%= fmt.fmtTime(s.start_at) %><%= s.end_at ? ' – ' + fmt.fmtTime(s.end_at) : '' %></span>
+            <span class="assignment-body"><strong><%= s.title %></strong><small><%= s.owner_name || 'No owner' %><%= s.notes ? ' · ' + s.notes : '' %></small></span>
+            <form method="post" action="/app/events/<%= event.id %>/schedule/<%= s.id %>/delete"><button class="icon-btn sm danger" type="submit" aria-label="Remove <%= s.title %>"><%- icon('trash', 14) %></button></form>
+          </li>
+        <% }) %>
+      </ul>
+      <form class="inline-form" method="post" action="/app/events/<%= event.id %>/schedule">
+        <input class="inline-time" type="time" name="start" required aria-label="Start time">
+        <input class="inline-time" type="time" name="end" aria-label="End time">
+        <input class="inline-text" type="text" name="title" placeholder="Item" required aria-label="Schedule item">
+        <button class="btn btn-secondary btn-sm" type="submit">Add</button>
+      </form>
+    </section>
+
+    <section class="panel">
+      <h2>Resources</h2>
+      <ul class="resource-list">
+        <% event.resources.forEach((r) => { %>
+          <li>
+            <span class="assignment-body"><strong><%= r.name %></strong><small>Qty <%= r.quantity %></small></span>
+            <span class="badge <%= r.status === 'ready' ? 'badge-live' : 'badge-neutral' %>"><%= r.status %></span>
+            <form method="post" action="/app/events/<%= event.id %>/resources/<%= r.id %>/status">
+              <input type="hidden" name="status" value="<%= r.status === 'ready' ? 'needed' : 'ready' %>">
+              <button class="btn btn-ghost btn-sm" type="submit"><%= r.status === 'ready' ? 'Mark needed' : 'Mark ready' %></button>
+            </form>
+            <form method="post" action="/app/events/<%= event.id %>/resources/<%= r.id %>/delete"><button class="icon-btn sm danger" type="submit" aria-label="Delete <%= r.name %>"><%- icon('trash', 14) %></button></form>
+          </li>
+        <% }) %>
+      </ul>
+      <form class="inline-form" method="post" action="/app/events/<%= event.id %>/resources">
+        <input class="inline-text" type="text" name="name" placeholder="Projector, chairs…" required aria-label="Resource name">
+        <input class="inline-number" type="number" name="quantity" min="1" value="1" aria-label="Quantity">
+        <button class="btn btn-secondary btn-sm" type="submit">Add</button>
+      </form>
+    </section>
+  </div>
+<% } %>
+
+<% if (tab === 'conflicts') { %>
+  <section class="panel">
+    <h2>Conflicts</h2>
+    <% if (!conflicts.length) { %>
+      <div class="empty-state compact"><%- icon('check', 24) %><h2>No conflicts</h2><p>This event is clear of room and volunteer clashes.</p></div>
     <% } %>
-    <a class="btn btn-secondary btn-block" href="/app/members"><%- icon('users', 16) %> Manage volunteers</a>
+    <ul class="conflict-list">
+      <% conflicts.forEach((c) => { %>
+        <li class="conflict-item severity-<%= c.severity %>">
+          <span class="badge <%= c.severity === 'block' ? 'badge-danger' : (c.severity === 'warn' ? 'badge-warning' : 'badge-neutral') %>"><%= c.severity %></span>
+          <span><%= c.message %></span>
+          <% if (c.eventId) { %><a href="/app/events/<%= c.eventId %>">Open event</a><% } %>
+        </li>
+      <% }) %>
+    </ul>
+    <% if (slots.length) { %>
+      <h3>Suggested free slots</h3>
+      <ul class="slot-list">
+        <% slots.forEach((s) => { %><li><%= s.label %></li><% }) %>
+      </ul>
+    <% } %>
+    <p class="caption">Admins can override a room block when saving the event; the override is recorded in history.</p>
   </section>
-</div>
+<% } %>
+
+<% if (tab === 'history') { %>
+  <section class="panel">
+    <h2>History</h2>
+    <ul class="history-list">
+      <% event.history.forEach((h) => { %>
+        <li>
+          <span class="badge badge-neutral"><%= h.action %></span>
+          <span><strong><%= h.user_name || 'System' %></strong> <small><%= fmt.fmtDateTime(h.created_at) %></small><%= h.meta_json && h.meta_json !== '{}' ? ' · ' + h.meta_json : '' %></span>
+        </li>
+      <% }) %>
+    </ul>
+  </section>
+<% } %>
 
 <%- include('../layouts/base_end') %>
