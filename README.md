@@ -1,2 +1,56 @@
-# FaithTech_2026_The_Concat_Coders
-This Repo will be used for the 2026 FaithTech Metro Manila Hackathon
+# The Concat Coders — FaithTech 2026 Metro Manila Hackathon
+
+## Context
+
+This repository is the team workspace for **The Concat Coders** at the **2026 FaithTech Metro Manila Hackathon**.
+
+FaithTech is a global community that brings together technologists and people of faith to build solutions that serve the Church and the wider community. The Metro Manila edition is a local hackathon where teams prototype, design and ship a working solution over the course of the event.
+
+| | |
+|---|---|
+| **Event** | FaithTech Metro Manila Hackathon 2026 |
+| **Team** | The Concat Coders |
+| **Event details** | _Add date, venue and theme once confirmed_ |
+| **Team members** | _Add names and roles_ |
+| **Challenge / problem statement** | _Add the challenge the project addresses_ |
+
+## Project
+
+_Add a short description of what we are building, who it is for, and the problem it solves._
+
+## Design
+
+Early wireframes are built in **Penpot**, using a reusable component kit rather than one-off screens.
+
+- **`Wireframe Template` page**: ready-made pages to duplicate and fill in (`Template / Landing Page`, `Template / Blank Page`).
+- **`Wireframe Kit` page**: master components (Nav Bar, Hero, Features Section, Content Split, CTA Banner, Contact Form, Footer, Feature Card, Section Header, Button, Input Field, Image and Icon placeholders).
+- **Shared styles**: the `Wireframe` color palette and the Work Sans type scale (H1–H3, Body, Small, Button, Label).
+
+All sections use auto-layout at a 1440px desktop width. Edit copy on the template pages; edit structure on the Kit page. Changes to a master component propagate to every instance.
+
+## Getting Started
+
+_Add setup and run instructions once the stack is chosen._
+
+```bash
+git clone <repo-url>
+cd FaithTech_2026_The_Concat_Coders
+```
+
+## Repository Structure
+
+```
+.
+├── README.md
+└── ...
+```
+
+## Contributing
+
+- Create a branch per feature: `git checkout -b feat/<short-name>`
+- Keep commits small and descriptive.
+- Open a pull request for review before merging to `main`.
+
+## License
+
+_To be decided._
