@@ -59,3 +59,17 @@ Predicted outcome: Events page and smoke pass.
 Observed outcome: worked (31/31)
 Supersedes: none
 ---
+
+---
+Date: 2026-11-30 15:05
+Problem: Background shell returned Shell.NotFoundError after git push
+Model/Domain: DeepSeek V4.1 Flash 1017 / Windows 11, git 2.56.1, OpenCode background shell
+Command: `git push origin main` (started as a background shell)
+Output: `Shell.NotFoundError`
+Expected: git push output on success, or an authentication error
+Root cause: unknown; the background shell session was lost, but the push itself completed.
+Fix tried + why: Re-ran `git push origin main` in a foreground shell; it reported `Everything up-to-date`, and `git status -sb` showed `## main...origin/main` with no ahead/behind.
+Predicted outcome: Confirm the commit exists on origin/main.
+Observed outcome: worked (already up to date)
+Supersedes: none
+---
