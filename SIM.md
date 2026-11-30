@@ -73,3 +73,31 @@ Predicted outcome: Confirm the commit exists on origin/main.
 Observed outcome: worked (already up to date)
 Supersedes: none
 ---
+
+---
+Date: 2026-11-30 18:40
+Problem: PowerPoint COM PDF export rejected by ExportAsFixedFormat signature
+Model/Domain: DeepSeek V4.1 Flash 1017 / Windows 11, PowerPoint 16 COM via PowerShell, deck build
+Command: `$pres.ExportAsFixedFormat($pdf, 2)` (ppSaveAsPDF enum passed as int)
+Output: `Exception setting "ExportAsFixedFormat": Cannot convert the "2" value of type "int" to type "Object".`
+Expected: a PDF written to C:\Users\Admin\Desktop\Bayanihan_Church_Admin_FaithTech2026.pdf
+Root cause: the COM method expects an Object-typed FixedFormatType argument and PowerShell's late binding refused the raw Int32.
+Fix tried + why: Switched to `$pres.SaveAs($pdf, 32)` (ppSaveAsPDF = 32), which takes a plain int.
+Predicted outcome: Deck exported to PDF in one call.
+Observed outcome: worked (1,426,731-byte, 14-page PDF)
+Supersedes: none
+---
+
+---
+Date: 2026-11-30 18:45
+Problem: pptxgenjs text boxes all rendered at the same origin (title, subtitle and team overlapped)
+Model/Domain: DeepSeek V4.1 Flash 1017 / Windows 11, pptxgenjs 4.0.1, deck build
+Command: `node build.js` then open the .pptx in PowerPoint and export slides to PNG
+Output: Every text box on slide 1 drawn at x=0.72in y=1in; lines printed on top of each other
+Expected: each addText call placed at its own x/y/w/h
+Root cause: a local wrapper built its options object from hard-coded defaults and never copied o.x/o.y/o.w/o.h, so every call inherited the default position.
+Fix tried + why: Defaulted each coordinate with `o.x === undefined ? 0.72 : o.x` (etc.) so passed coordinates win.
+Predicted outcome: Text lands at the intended coordinates.
+Observed outcome: worked
+Supersedes: none
+---
