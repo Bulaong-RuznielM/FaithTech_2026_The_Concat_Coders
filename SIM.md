@@ -157,3 +157,17 @@ Predicted outcome: Simulation + NFT coverage proves the rewrite/function/views/s
 Observed outcome: worked (simulation all-pass on both entries; NFT trace all-pass; schema-relevant checks pass). `vercel dev --local` itself not tested beyond startup (EPERM).
 Supersedes: none
 ---
+
+---
+Date: 2026-12-15 16:38
+Problem: `vercel deploy --temporary` unavailable, then invalid auto project name, then missing `public` output directory
+Model/Domain: opencode/muse-ember-1.1-free / Windows 11, Vercel CLI 69.2.0, repo-root production deploy
+Command: `npx.cmd -y vercel deploy --temporary`, then `npx.cmd -y vercel deploy --prod --yes --project bayanihan-church-admin --verify --create-if-missing`
+Output: `Temporary deployments aren't available for this attempt. Log in to continue.` -> device login completed (`Success! Logged in.`, console scope restored) -> `Project names can be up to 100 characters long and must be lowercase... cannot contain the sequence '---'. (400)`; retry built remotely then failed `No Output Directory named "public" found after the Build completed.`
+Expected: `--temporary` to give a no-account ephemeral deployment URL
+Root cause: Temporary deployments refused this attempt and the CLI fell back to its login flow; the auto-generated project name was invalid; the CLI-created project (no framework detected) defaulted to expecting a `public` output directory, but the app's assets live in `church-admin/public` and the root project has no `public/`.
+Fix tried + why: After the completed login, deployed with an explicit valid `--project bayanihan-church-admin --create-if-missing`; added `"outputDirectory": "public"` to both vercel.json files (the CLI error's own suggested remedy) plus a root `public/.gitkeep` placeholder so the output directory exists while real assets stay bundled via functions.includeFiles and served by Express.
+Predicted outcome: Build finds `public`, catch-all rewrite still routes everything to the function, production URL serves the app.
+Observed outcome: worked. Production deployment READY and aliased to https://bayanihan-church-admin.vercel.app (`--verify` 200, title "Bayanihan Bible Church"); unauthenticated live check passed healthz/landing/CSS/demo-login/dashboard/calendar/API, and /church-admin/server/app.js, /server/app.js, /package.json all 404 (no source exposure from outputDirectory=public).
+Supersedes: none
+---

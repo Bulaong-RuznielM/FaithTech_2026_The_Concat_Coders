@@ -1,0 +1,4 @@
+# Placeholder so Vercel's outputDirectory "public" exists for the root
+# serverless deployment. Real static assets live in church-admin/public
+# and are bundled into the function via functions.includeFiles in
+# vercel.json, then served by Express from the catch-all rewrite.
