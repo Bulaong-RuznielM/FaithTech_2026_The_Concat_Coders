@@ -24,8 +24,6 @@ Templates live at repo-root `.env.example` and `church-admin/.env.example`.
 | `DEMO_MODE` | derived | config.js, app.js, routes/auth.js, login view | `1`/`0` (or true/false) forces demo surface on/off; empty/unset = on unless `APP_ENV=production`. Enabling it in production is a startup refusal |
 | `BACKUP_DIR` | `church-admin/backups/` | scripts/backup.js only | Destination for `npm run backup` snapshots |
 | `LOG_REQUESTS` | unset | app.js | `1` enables per-request logging outside production mode (always on in production) |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | unset | routes/auth.js | Optional Google sign-in. Both required; the button and `/auth/google` stay hidden/404 until set. Register redirect URI `<your-origin>/auth/google/callback` in the Google OAuth client |
-| `SMTP_HOST` (+`SMTP_PORT`/`SMTP_SECURE`/`SMTP_USER`/`SMTP_PASS`), `MAIL_FROM`, `MAIL_OUTBOX_DIR` | unset | lib/mailer.js | SMTP delivery for verification/reset/invite/magic-link mail; without `SMTP_HOST`, messages spool to `data/mail-outbox.jsonl` (tmpdir fallback on read-only filesystems) |
 
 Not configurable (constants in `server/config.js`): demo credentials
 (`sarah@bayanihan.church` / `demo1234` — intentionally public for the demo),

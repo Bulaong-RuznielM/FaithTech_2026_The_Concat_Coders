@@ -35,15 +35,4 @@ function consumeToken(raw, kind) {
   return updated.changes ? row.user_id : null;
 }
 
-// Non-consuming validity check (used by the magic-link confirmation page so
-// email-scanner prefetching the link cannot burn the single use).
-function peekToken(raw, kind) {
-  if (!raw || typeof raw !== 'string') return null;
-  const row = getDb().prepare('SELECT user_id, expires_at, used_at FROM auth_tokens WHERE token_hash = ? AND kind = ?')
-    .get(hashToken(raw), kind);
-  if (!row || row.used_at) return null;
-  if (new Date(row.expires_at).getTime() <= Date.now()) return null;
-  return row.user_id;
-}
-
-module.exports = { createToken, consumeToken, peekToken, hashToken };
+module.exports = { createToken, consumeToken, hashToken };

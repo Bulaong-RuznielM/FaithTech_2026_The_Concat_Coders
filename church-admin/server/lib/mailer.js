@@ -21,18 +21,10 @@ function outboxDir() {
 }
 
 function spool(to, subject, text) {
-  let dir = outboxDir();
-  let file;
-  try {
-    fs.mkdirSync(dir, { recursive: true });
-    file = path.join(dir, 'mail-outbox.jsonl');
-    fs.appendFileSync(file, JSON.stringify({ at: new Date().toISOString(), to, subject, text }) + '\n');
-  } catch {
-    // Read-only deployment filesystem (e.g. Vercel): spool under tmpdir.
-    dir = require('node:os').tmpdir();
-    file = path.join(dir, 'bayanihan-mail-outbox.jsonl');
-    fs.appendFileSync(file, JSON.stringify({ at: new Date().toISOString(), to, subject, text }) + '\n');
-  }
+  const dir = outboxDir();
+  fs.mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, 'mail-outbox.jsonl');
+  fs.appendFileSync(file, JSON.stringify({ at: new Date().toISOString(), to, subject, text }) + '\n');
   // eslint-disable-next-line no-console
   console.warn(`[mail] SMTP not configured — message for ${to} spooled to ${file}`);
   return { via: 'outbox', file };

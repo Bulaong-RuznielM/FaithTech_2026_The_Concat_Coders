@@ -115,7 +115,6 @@ Full parameter/response detail: [routes-and-api.md](./routes-and-api.md).
 | `pages/announcements.ejs` / `tasks.ejs` / `notes.ejs` | CRUD list pages with `#new` add panels |
 | `pages/error.ejs` / `404.ejs` | Standalone error shells (must not depend on app layout locals beyond `title`/`churchName`/`user`, all defaulted by their handlers) |
 | `pages/reset-password.ejs` | Password reset + invite-acceptance form (mode-switched) |
-| `pages/login-link.ejs` | Magic-link confirmation page (names the account before consuming the token) |
 | `pages/settings-users.ejs` | Team management: invite form, role selects, removal |
 
 ### Public assets (`public/`)

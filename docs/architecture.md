@@ -68,15 +68,6 @@ Pages never query the database. Services never render or redirect.
   resolution so a first hit on a fresh instance finds the token's user.
 - Logout is **POST-only** (a GET logout would be login-CSRF via top-level
   navigation, which `SameSite=Lax` still sends cookies on).
-- **Passwordless email login**: `POST /login-link` mails a one-time link
-  (15-min, single-use, hashed at rest, throttled, generic response for
-  unknown/unverified accounts). Opening the link only *peeks* at the token
-  and shows a confirmation page naming the account; the confirm POST
-  consumes it and starts the session — email-scanner prefetching therefore
-  can't burn or misuse the link.
-- **Google sign-in** (optional, env-gated): standard authorization-code
-  flow with a state cookie; Google-verified emails either sign in to the
-  matching account or provision a new workspace (empty in production).
 - Open-redirect guards: `safeNext()` accepts only local paths (rejects
   `//host`, backslashes, control chars); the task-toggle Referer redirect
   uses `safeSameOriginPath()` which compares hosts before using a path.

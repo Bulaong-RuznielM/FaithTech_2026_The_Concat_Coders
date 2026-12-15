@@ -9,12 +9,6 @@
   <div class="form-error" role="alert"><%= error %></div>
 <% } %>
 
-<% if (googleConfigured) { %>
-<a class="btn btn-secondary btn-block" href="/auth/google"><%- icon('mail', 16) %> Continue with Google</a>
-
-<div class="auth-divider"><span>or</span></div>
-<% } %>
-
 <form class="form" method="post" action="/login">
   <input type="hidden" name="next" value="<%= next %>">
   <label class="field">
@@ -26,16 +20,6 @@
     <input type="password" name="password" autocomplete="current-password" required>
   </label>
   <button class="btn btn-primary btn-block" type="submit">Log in</button>
-</form>
-
-<div class="auth-divider"><span>passwordless</span></div>
-
-<form class="form" method="post" action="/login-link">
-  <label class="field">
-    <span>Email me a one-time sign-in link</span>
-    <input type="email" name="email" placeholder="you@example.com" autocomplete="email">
-  </label>
-  <button class="btn btn-secondary btn-block" type="submit"><%- icon('mail', 16) %> Email me a sign-in link</button>
 </form>
 
 <% if (demoMode) { %>
