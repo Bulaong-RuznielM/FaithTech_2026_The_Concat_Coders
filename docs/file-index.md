@@ -14,6 +14,7 @@ Every owned source file, its purpose, and its key exports. Generated files
 | `.gitignore` / `.vercelignore` | Ignore rules; `.vercelignore` additionally excludes deck assets + local DB/node_modules from uploads |
 | `public/.gitkeep` | Placeholder so the root `outputDirectory: public` exists at build time |
 | `.github/workflows/ci.yml` | CI: `npm ci` → engine tests → seed → server + `/healthz` wait → smoke |
+| `production/setup.ps1` / `setup.sh`, `stop.*` | One-command production setup/stop (secret generation, Docker or native Node, health wait) — see `production/README.md` |
 | `README.md` | Repo overview, team/event context, quick start |
 | `AGENTS.md` / `SIM.md` | Agent rules; append-only failure log (see the SIM rule in AGENTS.md) |
 | `FaithTech_Context.md`, `LICENSE` | Event context brief; MIT license |

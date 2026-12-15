@@ -27,7 +27,16 @@ turning it on in production is itself a startup refusal
 (`productionProblems()` in `server/config.js`, also runnable via
 `npm run check:config`).
 
-## Quick start — Docker (recommended production path)
+## Quick start — one-command setup (easiest)
+
+From the repo root, `production/setup.ps1` (Windows, via
+`powershell -ExecutionPolicy Bypass -File .\production\setup.ps1`) or
+`production/setup.sh` (Linux/macOS) generates `production/.env` with a
+`SESSION_SECRET` on first run, prefers Docker Compose, falls back to native
+Node with a persistent DB, verifies config, and waits for health. See
+[`../production/README.md`](../production/README.md).
+
+## Quick start — Docker (manual)
 
 Requires Docker. The image runs the app as a non-root user with the SQLite
 file on a named volume:
