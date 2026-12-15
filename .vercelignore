@@ -6,5 +6,6 @@ Bayanihan_Church_Admin_FaithTech2026.pptx
 church-admin/data/
 church-admin/node_modules/
 node_modules/
+.env
 .vercel/
 .git/
