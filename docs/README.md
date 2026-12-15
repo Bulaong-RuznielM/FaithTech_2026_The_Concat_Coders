@@ -15,6 +15,7 @@ repo root (deck assets, context brief, Vercel plumbing) is listed in
 | 4 | [configuration.md](./configuration.md) | Every environment variable, resolution order, `NODE_ENV` effects |
 | 5 | [file-index.md](./file-index.md) | Every source file: purpose and key exports |
 | 6 | [operations.md](./operations.md) | Run/test/deploy commands, troubleshooting, known limitations |
+| 7 | [production.md](./production.md) | Production mode vs demo mode, Docker deployment, backups, go-live checklist |
 
 ## The system in one paragraph
 

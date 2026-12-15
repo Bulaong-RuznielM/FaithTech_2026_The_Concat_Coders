@@ -83,7 +83,8 @@ router.post('/login', (req, res) => {
   return res.redirect(next);
 });
 
-router.post('/demo-login', (req, res) => {
+router.post('/demo-login', (req, res, next) => {
+  if (!config.demoMode) return next();
   const user = findUserByEmail(config.demoEmail);
   if (!user) {
     setFlash(res, 'error', 'Demo workspace is not seeded. Run npm run seed.');
@@ -115,7 +116,8 @@ router.post('/signup', (req, res) => {
 
   if (!church || !name || !email || !password) return fail('Please fill in every field.');
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail('Enter a valid email address.');
-  if (password.length < 8) return fail('Password must be at least 8 characters.');
+  const minPasswordLength = config.production ? 12 : 8;
+  if (password.length < minPasswordLength) return fail(`Password must be at least ${minPasswordLength} characters.`);
   if (password !== confirm) return fail('Passwords do not match.');
   if (findUserByEmail(email)) return fail('An account with that email already exists.', 409);
 

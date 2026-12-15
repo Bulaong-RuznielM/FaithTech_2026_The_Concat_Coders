@@ -1,0 +1,31 @@
+# Production deployment with a persistent SQLite volume.
+# Usage:
+#   export SESSION_SECRET="$(openssl rand -hex 32)"
+#   docker compose up -d --build
+# Put TLS in front (reverse proxy / load balancer) — the app itself is HTTP.
+services:
+  app:
+    build: .
+    container_name: bayanihan-church-admin
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      APP_ENV: production
+      PORT: "3000"
+      DB_FILE: /data/church.db
+      # Required in production; generate with: openssl rand -hex 32
+      SESSION_SECRET: "${SESSION_SECRET:?SESSION_SECRET is required - generate one with: openssl rand -hex 32}"
+      CHURCH_NAME: "${CHURCH_NAME:-Bayanihan Bible Church}"
+    ports:
+      - "${PORT:-3000}:3000"
+    volumes:
+      - app-data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  app-data:

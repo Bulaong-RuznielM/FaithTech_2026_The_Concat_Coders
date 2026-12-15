@@ -20,6 +20,10 @@ Templates live at repo-root `.env.example` and `church-admin/.env.example`.
 | `VERCEL` | unset locally / `1` on Vercel | config.js, app.js | Switches default DB to tmpdir; enables `trust proxy` |
 | `SHOW_ERRORS` | unset | app.js error handler | `1` surfaces real error messages (local debugging only — never set in production) |
 | `SMOKE_BASE` | `http://localhost:<PORT>` | scripts/smoke.js only | Test-only override for the smoke target |
+| `APP_ENV` | `development` | config.js, app.js | `production` turns on production mode (see production.md): demo auto-seed/login off, 12-char passwords, request logging, fail-fast startup validation |
+| `DEMO_MODE` | derived | config.js, app.js, routes/auth.js, login view | `1`/`0` (or true/false) forces demo surface on/off; empty/unset = on unless `APP_ENV=production`. Enabling it in production is a startup refusal |
+| `BACKUP_DIR` | `church-admin/backups/` | scripts/backup.js only | Destination for `npm run backup` snapshots |
+| `LOG_REQUESTS` | unset | app.js | `1` enables per-request logging outside production mode (always on in production) |
 
 Not configurable (constants in `server/config.js`): demo credentials
 (`sarah@bayanihan.church` / `demo1234` — intentionally public for the demo),

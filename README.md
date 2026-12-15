@@ -86,6 +86,7 @@ Full codebase documentation lives in [`docs/`](docs/README.md):
 - [`docs/configuration.md`](docs/configuration.md) — all env vars and resolution order
 - [`docs/file-index.md`](docs/file-index.md) — purpose of every source file
 - [`docs/operations.md`](docs/operations.md) — run/test/deploy commands, troubleshooting, limitations
+- [`docs/production.md`](docs/production.md) — production mode (Docker, persistent DB, backups, go-live checklist) vs the demo mode above
 
 ## Repository Structure
 

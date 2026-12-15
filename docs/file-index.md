@@ -29,7 +29,8 @@ Every owned source file, its purpose, and its key exports. Generated files
 | `server/config.js` | `.env` loader + typed settings object (`port`, `dbFile`, `onVercel`, demo credentials, timezone) |
 | `api/index.js` | Serverless entry (church-admin as Root Directory): re-exports `server/app` |
 | `vercel.json` | Church-admin-root Vercel config (same shape as root) |
-| `package.json` | App manifest: `start/host/dev/seed/reset/smoke/test/build` scripts, `engines >=22.13.0`, deps `express`, `ejs` |
+| `package.json` | App manifest: `start/host/dev/seed/reset/smoke/test/build/backup/check:config` scripts, `engines >=22.13.0`, deps `express`, `ejs` |
+| `Dockerfile` / `docker-compose.yml` / `.dockerignore` | Production image (non-root, `/data` volume, healthcheck) — see [production.md](./production.md) |
 
 ### Auth (`server/auth/`)
 
@@ -127,5 +128,7 @@ Full parameter/response detail: [routes-and-api.md](./routes-and-api.md).
 | File | Purpose |
 |---|---|
 | `smoke.js` | Live route smoke test (31 checks: public pages, auth, every app page, form writes, API, 404s; cleans up after itself). Needs a running server |
+| `backup.js` | WAL-safe SQLite snapshot via `VACUUM INTO` (`npm run backup`) |
+| `check-config.js` | Print effective config (secrets redacted); exit 1 on production problems (`npm run check:config`) |
 | `engine-test.js` | Pure unit tests for recurrence + conflicts against an in-memory DB (25 tests, no server) |
 | `host.js` | LAN hosting: port check, seed/extend, listen on all interfaces, print shareable URLs |

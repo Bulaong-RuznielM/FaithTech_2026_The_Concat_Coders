@@ -10,7 +10,7 @@
 const path = require('node:path');
 const express = require('express');
 const config = require('./config');
-const { getDb } = require('./db');
+const { getDb, closeDb } = require('./db');
 const { attachUser, requireAuth } = require('./auth');
 const { readFlash } = require('./lib/http');
 const { icon } = require('./lib/icons');
@@ -30,8 +30,23 @@ app.use((req, res, next) => {
     'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
     'Content-Security-Policy': "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; script-src 'self'"
   });
+  if (req.secure) res.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   next();
 });
+
+// Opt-in per-request logging (always on in production mode): one line per
+// dynamic request, static assets and probes excluded.
+if (config.production || process.env.LOG_REQUESTS === '1') {
+  app.use((req, res, next) => {
+    const started = Date.now();
+    res.on('finish', () => {
+      if (req.path.startsWith('/css/') || req.path.startsWith('/js/') || req.path === '/healthz' || req.path === '/readyz' || req.path === '/favicon.ico') return;
+      // eslint-disable-next-line no-console
+      console.log(`${req.method} ${req.path} ${res.statusCode} ${Date.now() - started}ms`);
+    });
+    next();
+  });
+}
 
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, '..', 'views'));
@@ -46,9 +61,39 @@ app.get('/healthz', (req, res) => {
   res.json({ ok: true, uptime: Math.round(process.uptime()) });
 });
 
+app.get('/readyz', (req, res) => {
+  try {
+    getDb().prepare('SELECT 1').get();
+    res.json({ ok: true, database: 'ok' });
+  } catch (err) {
+    // eslint-disable-next-line no-console
+    console.error('[readyz]', err && err.message);
+    res.status(503).json({ ok: false, database: 'error' });
+  }
+});
+
 app.get('/favicon.ico', (req, res) => {
   res.type('image/svg+xml').set('Cache-Control', 'public, max-age=86400')
     .send('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#EA580C"/><text x="32" y="44" font-family="sans-serif" font-size="36" font-weight="700" fill="#fff" text-anchor="middle">B</text></svg>');
+});
+
+// CSRF defense for mutating requests: browsers always send Origin on POST
+// (and same-origin fetch sends it too); a present-but-foreign Origin (or a
+// foreign Referer when Origin is absent) is rejected. Non-browser clients
+// omit both and are unaffected — CSRF only exists in browsers, layered on
+// top of the SameSite=Lax session cookie.
+const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+app.use((req, res, next) => {
+  if (!MUTATING_METHODS.has(req.method)) return next();
+  const candidate = req.get('origin') || req.get('referer');
+  if (!candidate) return next();
+  let host = null;
+  try { host = new URL(candidate).host; } catch { host = null; }
+  if (host !== req.get('host')) {
+    if (req.path.startsWith('/api/')) return res.status(403).json({ error: 'Forbidden' });
+    return res.status(403).type('text').send('Forbidden');
+  }
+  return next();
 });
 
 // Serverless cold starts never run the require.main block below, so seed /
@@ -78,6 +123,8 @@ app.use((req, res, next) => {
   res.locals.flash = readFlash(req, res);
   res.locals.initials = (name) => String(name || '?').split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
   res.locals.currentPath = req.path;
+  res.locals.demoMode = config.demoMode;
+  res.locals.production = config.production;
   next();
 });
 
@@ -123,6 +170,9 @@ app.use((err, req, res, next) => {
 });
 
 function ensureDemoData() {
+  // Production mode never auto-creates the public demo workspace; an
+  // operator can still seed deliberately with `npm run seed`.
+  if (!config.demoMode) return;
   const db = getDb();
   const demo = db.prepare('SELECT id FROM users WHERE email = ?').get(config.demoEmail);
   if (!demo) {
@@ -147,12 +197,31 @@ function ensureSeries() {
 }
 
 if (require.main === module) {
+  if (config.production) {
+    const problems = config.productionProblems();
+    if (problems.length) {
+      // eslint-disable-next-line no-console
+      console.error(`[config] refusing to start in production mode:\n${problems.map((p) => ` - ${p}`).join('\n')}`);
+      process.exit(1);
+    }
+  }
   ensureDemoData();
   ensureSeries();
-  app.listen(config.port, config.host, () => {
+  const server = app.listen(config.port, config.host, () => {
     // eslint-disable-next-line no-console
     console.log(`Bayanihan Church Admin running on http://localhost:${config.port}`);
   });
+  const shutdown = (signal) => {
+    // eslint-disable-next-line no-console
+    console.log(`[shutdown] ${signal} received, closing server`);
+    server.close(() => {
+      try { closeDb(); } catch { /* already closed */ }
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(1), 10000).unref();
+  };
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
 }
 
 module.exports = app;

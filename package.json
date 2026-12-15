@@ -12,7 +12,9 @@
     "seed": "node church-admin/server/db/seed.js",
     "reset": "node church-admin/server/db/seed.js --reset",
     "smoke": "node church-admin/scripts/smoke.js",
-    "test": "node church-admin/scripts/engine-test.js"
+    "test": "node church-admin/scripts/engine-test.js",
+    "backup": "node church-admin/scripts/backup.js",
+    "check:config": "node church-admin/scripts/check-config.js"
   },
   "dependencies": {
     "ejs": "^3.1.10",

@@ -12,7 +12,9 @@
     "seed": "node server/db/seed.js",
     "reset": "node server/db/seed.js --reset",
     "smoke": "node scripts/smoke.js",
-    "test": "node scripts/engine-test.js"
+    "test": "node scripts/engine-test.js",
+    "backup": "node scripts/backup.js",
+    "check:config": "node scripts/check-config.js"
   },
   "engines": {
     "node": ">=22.13.0"

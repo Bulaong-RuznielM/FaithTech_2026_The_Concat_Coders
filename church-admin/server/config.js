@@ -40,6 +40,36 @@ const defaultDbFile = onVercel
   ? path.join(os.tmpdir(), 'bayanihan-church.db')
   : path.join(__dirname, '..', 'data', 'church.db');
 
+const appEnv = process.env.APP_ENV || 'development';
+const production = appEnv === 'production';
+// DEMO_MODE: explicit "1"/"0" (or true/false) wins; empty/unset defaults to
+// demo-on everywhere except production mode.
+const demoModeRaw = String(process.env.DEMO_MODE || '').trim().toLowerCase();
+const demoMode = demoModeRaw === '1' || demoModeRaw === 'true'
+  ? true
+  : demoModeRaw === '0' || demoModeRaw === 'false'
+    ? false
+    : !production;
+const dbFile = process.env.DB_FILE || defaultDbFile;
+
+// Production-mode misconfiguration is reported (and refused at startup in
+// app.js `main`) instead of silently degrading to demo/ephemeral behavior.
+function productionProblems(dbPath = dbFile, secret = process.env.SESSION_SECRET || '', demo = demoMode) {
+  const problems = [];
+  if (!secret || secret.length < 32) {
+    problems.push('SESSION_SECRET must be set to a random value of at least 32 characters');
+  }
+  const resolved = path.resolve(dbPath).toLowerCase();
+  const tmp = path.resolve(os.tmpdir()).toLowerCase();
+  if (resolved === tmp || resolved.startsWith(tmp + path.sep)) {
+    problems.push('DB_FILE points into the OS temp directory, which is ephemeral — use a persistent path/volume');
+  }
+  if (demo) {
+    problems.push('DEMO_MODE is enabled in production — demo seeding and the public demo login must stay off');
+  }
+  return problems;
+}
+
 module.exports = {
   host: process.env.HOST || '0.0.0.0',
   port: Number.isFinite(port) && port > 0 && port < 65536 ? port : 3000,
@@ -48,8 +78,12 @@ module.exports = {
   // When set, sessions are signed stateless tokens (consistent across
   // serverless instances); when empty, DB-backed sessions are used.
   sessionSecret: process.env.SESSION_SECRET || '',
-  dbFile: process.env.DB_FILE || defaultDbFile,
+  dbFile,
   onVercel,
+  appEnv,
+  production,
+  demoMode,
+  productionProblems,
   demoEmail: 'sarah@bayanihan.church',
   demoPassword: 'demo1234',
   timezone: 'Asia/Manila',

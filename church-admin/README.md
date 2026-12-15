@@ -178,6 +178,18 @@ Both configs include `views/**`, `public/**` and `server/db/schema.sql` in the f
 
 Verify locally before deploying: `npm test && npm run seed && npm start`, then `npm run smoke` in a second terminal (see Testing). `npx vercel build` also works from the repo root once the Vercel CLI is linked.
 
+## Production mode
+
+For real (non-demo) data, run with `APP_ENV=production`: demo seeding and the public demo login turn off, `SESSION_SECRET` (32+ chars) and a persistent `DB_FILE` become mandatory (the server refuses to start otherwise), passwords need 12+ characters, and request logging turns on. The one-command path is Docker with a persistent volume:
+
+```bash
+export SESSION_SECRET="$(openssl rand -hex 32)"
+docker compose up -d --build
+npm run backup   # manual SQLite snapshots
+```
+
+See [`../docs/production.md`](../docs/production.md) for the full guide, go-live checklist, and remaining limitations. The Vercel deployment stays in demo mode (ephemeral `/tmp` data).
+
 ## Notes and limitations
 
 This is a hackathon demo, not production software.

@@ -17,6 +17,8 @@ From the repo root the scripts delegate into `church-admin/`; from
 | `npm test` | Engine tests: recurrence + conflicts (in-memory DB, no server) |
 | `npm run smoke` | Route smoke test — needs a running server in another terminal |
 | `npm run build` | Explicit no-op (server-rendered app; there is no build step) |
+| `npm run backup` | Snapshot the SQLite DB into `backups/` (`VACUUM INTO`) |
+| `npm run check:config` | Print effective config; exit 1 if production config is invalid |
 
 Demo login: `sarah@bayanihan.church` / `demo1234`, or the one-click
 **Use the demo workspace** button.
@@ -33,6 +35,23 @@ curl localhost:3000/healthz                # {"ok":true,…}
 
 CI (`.github/workflows/ci.yml`) runs exactly this on every push/PR with
 Node 24.
+
+## Production mode (real data)
+
+For anything beyond the demo, run **production mode** — see
+[production.md](./production.md) for the full guide (Docker quick-start with
+persistent volume, fail-fast config checks, backups, go-live checklist).
+Short version:
+
+```bash
+export APP_ENV=production SESSION_SECRET="$(openssl rand -hex 32)"
+docker compose up -d --build   # from church-admin/, or npm start on a VM
+npm run check:config           # must exit 0 before starting
+```
+
+In production mode the demo workspace is never auto-seeded, `/demo-login`
+returns 404, passwords need 12+ characters, and the server refuses to start
+without a valid secret and a non-ephemeral `DB_FILE`.
 
 ## Deploying to Vercel
 
