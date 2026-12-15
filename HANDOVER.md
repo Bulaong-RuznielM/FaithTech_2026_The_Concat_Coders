@@ -127,5 +127,3 @@ npm run backup    # writes backups/church-<timestamp>.db
 ```
 
 Questions about any decision above: the git history and [`SIM.md`](SIM.md) record *why* things were done this way (including the reverted email work), and [`docs/`](docs/README.md) explains the current design end to end.
-
-Good luck — and thank you for owning the repo! 🙏
