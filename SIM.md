@@ -185,3 +185,17 @@ Predicted outcome: After the GitHub Login Connection exists, git connect succeed
 Observed outcome: not tested (awaiting user's browser authorization)
 Supersedes: none
 ---
+
+---
+Date: 2026-12-15 17:16
+Problem: Intermittent post-login bounce to /login on Vercel (DB sessions are per-instance)
+Model/Domain: opencode/muse-ember-1.1-free / Windows 11 + Vercel production, Express 4 + node:sqlite church-admin
+Command: live verification script against https://bayanihan-church-admin.vercel.app (POST /demo-login, then GET /app with the returned cookie)
+Output: `FAIL dashboard 302` on one run (later requests in the same run passed 200); earlier identical run passed all steps
+Expected: Session cookie minted at login is accepted by every following request
+Root cause: DB-backed sessions live in each serverless instance's own /tmp SQLite file. When consecutive requests land on different instances, the instance that received /app has no such session (and possibly not even the demo user) in its DB, so requireAuth redirected to /login. Intermittent because warm-instance routing usually reuses the same instance.
+Fix tried + why: Added signed stateless session tokens active only when SESSION_SECRET is set (`userId.expiryMs.hmac-sha256`, constant-time verified, expiry embedded; no secret = existing DB sessions, never a default secret). Also moved boot-once demo seeding before attachUser so a first hit on a fresh instance finds the token's (demo) user seeded. Set a random SESSION_SECRET in the Vercel Production environment and redeployed.
+Predicted outcome: Demo-login sessions validate on any instance (fresh instances seed demo admin as user 1), eliminating the bounce for the demo path; signup-created data remains per-instance ephemeral on Vercel (documented limitation).
+Observed outcome: worked locally in both modes (default DB mode smoke 31/31; stateless mode: token shape ok, repeated /app 200, tampered/forged/expired tokens 302 to /login, signup flow ok, smoke 31/31). Production re-verified after redeploy.
+Supersedes: none
+---

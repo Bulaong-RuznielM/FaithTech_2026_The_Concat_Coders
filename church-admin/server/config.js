@@ -45,6 +45,9 @@ module.exports = {
   port: Number.isFinite(port) && port > 0 && port < 65536 ? port : 3000,
   churchName: process.env.CHURCH_NAME || 'Bayanihan Bible Church',
   sessionHours: Number.isFinite(sessionHours) && sessionHours > 0 ? sessionHours : 12,
+  // When set, sessions are signed stateless tokens (consistent across
+  // serverless instances); when empty, DB-backed sessions are used.
+  sessionSecret: process.env.SESSION_SECRET || '',
   dbFile: process.env.DB_FILE || defaultDbFile,
   onVercel,
   demoEmail: 'sarah@bayanihan.church',

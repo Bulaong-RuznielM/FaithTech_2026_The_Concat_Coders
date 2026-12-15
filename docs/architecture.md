@@ -56,9 +56,16 @@ Pages never query the database. Services never render or redirect.
   response timing doesn't reveal whether an account exists. Failed attempts
   are throttled in memory (10 per 15 min per IP+email → HTTP 429); a
   successful login clears the counter. On serverless this is per-instance.
-- Sessions: 32 random bytes, hex-encoded, stored in `sessions` with an
-  expiry (`SESSION_HOURS`, default 12). Cookie `sid` is `HttpOnly`,
-  `SameSite=Lax`, and `Secure` whenever `NODE_ENV=production`.
+- Sessions: by default 32 random bytes, hex-encoded, stored in `sessions`
+  with an expiry (`SESSION_HOURS`, default 12). When `SESSION_SECRET` is set
+  (recommended on Vercel), the cookie instead carries a signed stateless
+  token `userId.expiryMs.hmac-sha256` — any serverless instance sharing the
+  secret can validate it, which matters because each Vercel instance has its
+  own `/tmp` database and DB-backed sessions minted on one instance are
+  invisible to another. Old DB tokens still validate as a fallback in
+  stateless mode. Cookie `sid` is `HttpOnly`, `SameSite=Lax`, and `Secure`
+  whenever `NODE_ENV=production`. Boot-time demo seeding runs before session
+  resolution so a first hit on a fresh instance finds the token's user.
 - Logout is **POST-only** (a GET logout would be login-CSRF via top-level
   navigation, which `SameSite=Lax` still sends cookies on).
 - Open-redirect guards: `safeNext()` accepts only local paths (rejects

@@ -92,6 +92,7 @@ external database; the service-layer boundary is designed for exactly that.
 | `No Output Directory named "public"` | `vercel.json` must keep `"outputDirectory": "public"` (+ root `public/.gitkeep`) — see configuration.md |
 | EJS `*.ejs` file-not-found under Vercel | Views/public weren't bundled: check `functions.api/index.js.includeFiles` in the applicable `vercel.json` |
 | Login loop on LAN HTTP | `NODE_ENV=production` was set over plain HTTP — the Secure cookie is dropped by the browser. Unset it for `npm run host` |
+| Intermittent bounce to /login after signing in on Vercel | DB-backed sessions are per-instance; set `SESSION_SECRET` in Production (see configuration.md) and redeploy |
 | Smoke test fails on ids after reseed | Expected pre-fix behavior is gone: smoke resolves demo ids from the DB at runtime. If it still fails, restart the server (stale in-memory routes) |
 | Port already in use | Another server is running; `npm run host` checks this explicitly. Change `PORT` |
 

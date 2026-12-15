@@ -14,6 +14,7 @@ Templates live at repo-root `.env.example` and `church-admin/.env.example`.
 | `HOST` | `0.0.0.0` | config.js | Local/LAN bind address (`npm run host`) |
 | `CHURCH_NAME` | `Bayanihan Bible Church` | config.js | Shown when signed out; workspace name wins when signed in |
 | `SESSION_HOURS` | `12` | config.js → auth | Session lifetime; invalid values fall back to 12 |
+| `SESSION_SECRET` | empty | config.js → auth | When set (long random value, ≥32 chars), sessions become signed stateless tokens (`userId.expiry.hmac`) valid on any instance sharing the secret — **required for reliable logins on Vercel**, where each instance has its own `/tmp` DB and DB-backed sessions minted on one instance are unknown to another. Empty = DB-backed sessions (fine locally). Generate with `openssl rand -hex 32`; set it per-environment in Vercel, never commit a real value |
 | `DB_FILE` | see resolution below | config.js, db/index.js | SQLite path; empty = default |
 | `NODE_ENV` | unset (local) / `production` (Vercel) | app.js, lib/http.js, static cache | `production` enables: Secure session cookies, 1h static cache, EJS view cache |
 | `VERCEL` | unset locally / `1` on Vercel | config.js, app.js | Switches default DB to tmpdir; enables `trust proxy` |
@@ -60,8 +61,11 @@ For plain-HTTP venue hosting (`npm run host`) leave `NODE_ENV` unset, per
   so tooling that expects a build script succeeds.
 - **Node:** `engines: >=22.13.0` in both package.json files (the app needs
   built-in `node:sqlite`, Node ≥22.5; Vercel maps this to its newest LTS).
-- **Environment variables:** none required. Do not add `VERCEL`/`NODE_ENV`
-  manually — the platform sets them.
+- **Environment variables:** none required for a basic deploy, but set
+  **`SESSION_SECRET`** (long random value) in Production for reliable
+  logins — without it, sessions are DB-backed per instance and a login can
+  bounce when the next request lands on a fresh instance. Do not add
+  `VERCEL`/`NODE_ENV` manually — the platform sets them.
 - **Output directory:** both `vercel.json` files set
   `"outputDirectory": "public"`; the root project carries a
   `public/.gitkeep` placeholder so the directory exists at build time.

@@ -51,19 +51,11 @@ app.get('/favicon.ico', (req, res) => {
     .send('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#EA580C"/><text x="32" y="44" font-family="sans-serif" font-size="36" font-weight="700" fill="#fff" text-anchor="middle">B</text></svg>');
 });
 
-app.use(attachUser);
-app.use((req, res, next) => {
-  res.locals.churchName = res.locals.user ? res.locals.user.workspace_name : config.churchName;
-  res.locals.icon = icon;
-  res.locals.fmt = fmt;
-  res.locals.flash = readFlash(req, res);
-  res.locals.initials = (name) => String(name || '?').split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
-  res.locals.currentPath = req.path;
-  next();
-});
-
 // Serverless cold starts never run the require.main block below, so seed /
 // extend on the first request of each process instead (no-op after that).
+// Runs BEFORE attachUser so a first hit on a fresh instance (including one
+// carrying a stateless session cookie from another instance) finds the demo
+// workspace and the token's user already seeded.
 let booted = false;
 app.use((req, res, next) => {
   if (booted) return next();
@@ -76,6 +68,17 @@ app.use((req, res, next) => {
     console.error('[boot]', err && err.message);
   }
   return next();
+});
+
+app.use(attachUser);
+app.use((req, res, next) => {
+  res.locals.churchName = res.locals.user ? res.locals.user.workspace_name : config.churchName;
+  res.locals.icon = icon;
+  res.locals.fmt = fmt;
+  res.locals.flash = readFlash(req, res);
+  res.locals.initials = (name) => String(name || '?').split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+  res.locals.currentPath = req.path;
+  next();
 });
 
 app.use('/', require('./routes/landing'));
