@@ -42,19 +42,8 @@ function tableExists(conn, name) {
   return Boolean(conn.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?").get(name));
 }
 
-const USER_COLUMNS = [
-  ['email_verified', 'INTEGER NOT NULL DEFAULT 1'],
-  ['token_version', 'INTEGER NOT NULL DEFAULT 0']
-];
-
 // Runs before the schema so indexes on new columns can be created on an older DB.
 function preMigrate(conn) {
-  if (tableExists(conn, 'users')) {
-    const userCols = new Set(conn.prepare('PRAGMA table_info(users)').all().map((c) => c.name));
-    USER_COLUMNS.forEach(([name, ddl]) => {
-      if (!userCols.has(name)) conn.exec(`ALTER TABLE users ADD COLUMN ${name} ${ddl}`);
-    });
-  }
   if (!tableExists(conn, 'events')) return;
   const cols = new Set(conn.prepare('PRAGMA table_info(events)').all().map((c) => c.name));
   EVENT_COLUMNS.forEach(([name, ddl]) => {

@@ -14,7 +14,6 @@ Every owned source file, its purpose, and its key exports. Generated files
 | `.gitignore` / `.vercelignore` | Ignore rules; `.vercelignore` additionally excludes deck assets + local DB/node_modules from uploads |
 | `public/.gitkeep` | Placeholder so the root `outputDirectory: public` exists at build time |
 | `.github/workflows/ci.yml` | CI: `npm ci` → engine tests → seed → server + `/healthz` wait → smoke |
-| `production/setup.ps1` / `setup.sh`, `stop.*` | One-command production setup/stop (secret generation, Docker or native Node, health wait) — see `production/README.md` |
 | `README.md` | Repo overview, team/event context, quick start |
 | `AGENTS.md` / `SIM.md` | Agent rules; append-only failure log (see the SIM rule in AGENTS.md) |
 | `FaithTech_Context.md`, `LICENSE` | Event context brief; MIT license |
@@ -55,7 +54,6 @@ Every owned source file, its purpose, and its key exports. Generated files
 | `format.js` | Manila-time formatting with cached `Intl` formatters: `fmtDate/Time/Stamp/DateTime`, `phtDateKey`, `todayKey`, `monthMatrix/Label`, `relative`, `greeting`, `isValidDayKey`, `timeInput` |
 | `http.js` | Cookies + flash: `parseCookies`, `setCookie`, `clearCookie`, `setFlash`, `readFlash`; redirect guards `safeNext`, `safeSameOriginPath` |
 | `icons.js` | Inline SVG icon set: `icon(name, size, cls)` (sanitized args), `paths` |
-| `mailer.js` | Outbound mail: SMTP via nodemailer when `SMTP_HOST` set, else JSONL outbox spool (`sendMail`) |
 | `recurrence.js` | Pure recurrence expansion on PHT date keys: `occurrencesBetween`, `occurrenceDateSet`, `phtDateKey` (capped, throws on invalid keys) |
 | `event-templates.js` | Per-type planning templates: `TYPES`, `TEMPLATES`, `templateFor`, `checklistFor` |
 
@@ -72,9 +70,7 @@ Every owned source file, its purpose, and its key exports. Generated files
 | `tasks.js` | `list`, `counts`, `create`, `toggle`, `remove` |
 | `notes.js` | Per-user notes: `list`, `add`, `remove` (workspace + user scoped) |
 | `rooms.js` | `list`, `get`, `findByName`, `ensureDefaults`, `DEFAULTS` |
-| `users.js` | Lookups + workspace user admin: `listWorkspaceUsers`, `createUser`, `setRole`, `removeUser`, `setEmailVerified`, `updatePassword` (bumps token version), `deleteUserSessions` |
-| `auth-tokens.js` | Single-use hashed tokens: `createToken`, `consumeToken` (verify/reset/invite) |
-| `throttle.js` | DB-backed attempt throttling: `isThrottled`, `recordAttempt`, `clearAttempts` |
+| `users.js` | `findUserByEmail`, `findUserById`, `emailExists` |
 | `stats.js` | `dashboard` (workspace stats), `overview` (landing counters) |
 
 ### Routes (`server/routes/`)
@@ -91,7 +87,6 @@ Every owned source file, its purpose, and its key exports. Generated files
 | `tasks.js` | `/app/tasks` | Task pages (same-origin Referer redirect) |
 | `notes.js` | `/app/notes` | Notes pages (form posts) |
 | `api.js` | `/api` | JSON: event feed, conflict check, slot suggestions, quick notes |
-| `settings.js` | `/app/settings` | Team management (admin-only): user list, email invites, role changes, removal |
 
 Full parameter/response detail: [routes-and-api.md](./routes-and-api.md).
 
@@ -114,8 +109,6 @@ Full parameter/response detail: [routes-and-api.md](./routes-and-api.md).
 | `pages/members.ejs` / `member-detail.ejs` | Directory table + filters; profile with serving history |
 | `pages/announcements.ejs` / `tasks.ejs` / `notes.ejs` | CRUD list pages with `#new` add panels |
 | `pages/error.ejs` / `404.ejs` | Standalone error shells (must not depend on app layout locals beyond `title`/`churchName`/`user`, all defaulted by their handlers) |
-| `pages/reset-password.ejs` | Password reset + invite-acceptance form (mode-switched) |
-| `pages/settings-users.ejs` | Team management: invite form, role selects, removal |
 
 ### Public assets (`public/`)
 
