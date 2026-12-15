@@ -65,8 +65,12 @@ router.get('/', (req, res) => {
   const ws = res.locals.user.workspace_id;
   const today = fmt.todayKey();
   const view = ['month', 'week', 'day', 'agenda'].includes(req.query.view) ? req.query.view : 'month';
-  let dateKey = /^\d{4}-\d{2}-\d{2}$/.test(req.query.date || '') ? req.query.date : today;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(req.query.date || '')) {
+  // isValidDayKey rejects impossible dates (2026-13-45, 2026-02-30) that the
+  // shape regex alone accepts and that crash dayStartIso below.
+  let dateKey = today;
+  if (fmt.isValidDayKey(req.query.date)) {
+    dateKey = req.query.date;
+  } else {
     const nextEvent = events.upcoming(ws, 1)[0];
     if (nextEvent) dateKey = fmt.phtDateKey(nextEvent.starts_at);
   }

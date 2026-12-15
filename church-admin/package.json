@@ -5,12 +5,14 @@
   "description": "Church admin dashboard for the FaithTech 2026 Metro Manila Hackathon",
   "main": "server/app.js",
   "scripts": {
+    "build": "echo no-build-step-server-rendered-express-app",
     "start": "node server/app.js",
     "host": "node scripts/host.js",
     "dev": "node --watch server/app.js",
     "seed": "node server/db/seed.js",
     "reset": "node server/db/seed.js --reset",
-    "smoke": "node scripts/smoke.js"
+    "smoke": "node scripts/smoke.js",
+    "test": "node scripts/engine-test.js"
   },
   "engines": {
     "node": ">=22.13.0"

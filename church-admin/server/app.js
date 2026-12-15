@@ -9,6 +9,21 @@ const fmt = require('./lib/format');
 
 const app = express();
 
+app.disable('x-powered-by');
+// Behind the Vercel proxy the real client IP/host arrive via X-Forwarded-*.
+if (process.env.VERCEL) app.set('trust proxy', 1);
+
+app.use((req, res, next) => {
+  res.set({
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'same-origin',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+    'Content-Security-Policy': "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; script-src 'self'"
+  });
+  next();
+});
+
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, '..', 'views'));
 app.use(express.urlencoded({ extended: false, limit: '200kb' }));
@@ -16,6 +31,10 @@ app.use(express.json({ limit: '200kb' }));
 app.use(express.static(path.join(__dirname, '..', 'public'), {
   maxAge: process.env.NODE_ENV === 'production' ? '1h' : 0
 }));
+
+app.get('/healthz', (req, res) => {
+  res.json({ ok: true, uptime: Math.round(process.uptime()) });
+});
 
 app.use(attachUser);
 app.use((req, res, next) => {
@@ -26,6 +45,22 @@ app.use((req, res, next) => {
   res.locals.initials = (name) => String(name || '?').split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
   res.locals.currentPath = req.path;
   next();
+});
+
+// Serverless cold starts never run the require.main block below, so seed /
+// extend on the first request of each process instead (no-op after that).
+let booted = false;
+app.use((req, res, next) => {
+  if (booted) return next();
+  try {
+    ensureDemoData();
+    ensureSeries();
+    booted = true;
+  } catch (err) {
+    // eslint-disable-next-line no-console
+    console.error('[boot]', err && err.message);
+  }
+  return next();
 });
 
 app.use('/', require('./routes/landing'));
@@ -40,18 +75,32 @@ app.use('/app/notes', requireAuth, require('./routes/notes'));
 app.use('/api', requireAuth, require('./routes/api'));
 
 app.use((req, res) => {
+  res.locals.churchName = res.locals.churchName || config.churchName;
+  if (res.locals.user === undefined) res.locals.user = null;
   res.status(404).render('pages/404', { title: 'Page not found' });
 });
 
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  const rawStatus = err && (err.status || err.statusCode);
+  const status = Number.isInteger(rawStatus) && rawStatus >= 400 && rawStatus < 600 ? rawStatus : 500;
   // eslint-disable-next-line no-console
   console.error('[error]', err && err.message);
-  res.status(500).render('pages/error', {
-    title: 'Something went wrong',
-    message: process.env.SHOW_ERRORS === '1'
-      ? String(err && err.message)
-      : 'Please try again. If this keeps happening, restart the demo with npm run reset.'
+  const showMessage = process.env.SHOW_ERRORS === '1' || status < 500;
+  const message = showMessage
+    ? String((err && err.message) || 'Request failed')
+    : 'Please try again. If this keeps happening, contact the workspace admin.';
+  if (req.path.startsWith('/api/')) {
+    return res.status(status).json({ error: status >= 500 && process.env.SHOW_ERRORS !== '1' ? 'Internal server error' : message });
+  }
+  // Errors from the body parsers above fire before the locals middleware runs,
+  // so the error template's churchName/user locals may legitimately be absent.
+  res.locals.churchName = res.locals.churchName || config.churchName;
+  if (res.locals.user === undefined) res.locals.user = null;
+  return res.status(status).render('pages/error', { title: 'Something went wrong', message }, (renderErr, html) => {
+    if (renderErr) return res.type('text').send(message);
+    return res.send(html);
   });
 });
 

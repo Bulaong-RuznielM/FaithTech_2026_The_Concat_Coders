@@ -31,7 +31,7 @@ function list(workspaceId, { scope = 'upcoming', type = '', room = '', status = 
   if (type) { where.push('e.event_type = ?'); args.push(type); }
   if (room) { where.push('e.room_id = ?'); args.push(Number(room)); }
   if (status) { where.push('e.status = ?'); args.push(status); }
-  if (q) { where.push('(e.title LIKE ? OR e.description LIKE ? OR e.location LIKE ?)'); const like = `%${q}%`; args.push(like, like, like); }
+  if (q) { where.push("(e.title LIKE ? ESCAPE '\\' OR e.description LIKE ? ESCAPE '\\' OR e.location LIKE ? ESCAPE '\\')"); const like = `%${String(q).replace(/\\/g, '\\\\').replace(/%/g, '\\%').replace(/_/g, '\\_')}%`; args.push(like, like, like); }
   const order = scope === 'past' ? 'DESC' : 'ASC';
   return db.prepare(`${BASE} WHERE ${where.join(' AND ')} ORDER BY e.starts_at ${order} LIMIT 150`).all(...args);
 }

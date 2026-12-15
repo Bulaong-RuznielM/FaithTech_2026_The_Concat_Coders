@@ -1,0 +1,10 @@
+# Keep uploads and the serverless bundle lean: the deck and its screenshots
+# are presentation artifacts, not runtime files.
+Bayanihan_Deck_Assets/
+Bayanihan_Church_Admin_FaithTech2026.pdf
+Bayanihan_Church_Admin_FaithTech2026.pptx
+church-admin/data/
+church-admin/node_modules/
+node_modules/
+.vercel/
+.git/

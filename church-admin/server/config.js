@@ -1,3 +1,4 @@
+const os = require('node:os');
 const path = require('node:path');
 
 function loadEnv() {
@@ -25,12 +26,21 @@ loadEnv();
 const port = Number(process.env.PORT || 3000);
 const sessionHours = Number(process.env.SESSION_HOURS || 12);
 
+// On Vercel the project filesystem is read-only except /tmp, so the SQLite
+// file (ephemeral demo data) lives in the OS temp dir there. Locally it stays
+// in church-admin/data/church.db. DB_FILE always wins when set.
+const onVercel = Boolean(process.env.VERCEL);
+const defaultDbFile = onVercel
+  ? path.join(os.tmpdir(), 'bayanihan-church.db')
+  : path.join(__dirname, '..', 'data', 'church.db');
+
 module.exports = {
   host: process.env.HOST || '0.0.0.0',
   port: Number.isFinite(port) && port > 0 && port < 65536 ? port : 3000,
   churchName: process.env.CHURCH_NAME || 'Bayanihan Bible Church',
   sessionHours: Number.isFinite(sessionHours) && sessionHours > 0 ? sessionHours : 12,
-  dbFile: process.env.DB_FILE || path.join(__dirname, '..', 'data', 'church.db'),
+  dbFile: process.env.DB_FILE || defaultDbFile,
+  onVercel,
   demoEmail: 'sarah@bayanihan.church',
   demoPassword: 'demo1234',
   timezone: 'Asia/Manila',

@@ -1,6 +1,6 @@
 const express = require('express');
 const tasks = require('../services/tasks');
-const { setFlash } = require('../lib/http');
+const { setFlash, safeSameOriginPath } = require('../lib/http');
 
 const router = express.Router();
 
@@ -35,7 +35,7 @@ router.post('/', (req, res) => {
 
 router.post('/:id/toggle', (req, res) => {
   tasks.toggle(res.locals.user.workspace_id, Number(req.params.id));
-  res.redirect(req.get('referer') || '/app/tasks');
+  res.redirect(safeSameOriginPath(req.get('referer'), req.get('host'), '/app/tasks'));
 });
 
 router.post('/:id/delete', (req, res) => {

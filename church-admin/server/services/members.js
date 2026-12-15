@@ -1,10 +1,14 @@
 const { getDb } = require('../db');
 
+function escapeLike(value) {
+  return String(value).replace(/\\/g, '\\\\').replace(/%/g, '\\%').replace(/_/g, '\\_');
+}
+
 function list(workspaceId, { q = '', group = '', status = '' } = {}) {
   const db = getDb();
   const where = ['workspace_id = ?'];
   const args = [workspaceId];
-  if (q) { where.push('(name LIKE ? OR email LIKE ? OR role LIKE ?)'); const like = `%${q}%`; args.push(like, like, like); }
+  if (q) { where.push("(name LIKE ? ESCAPE '\\' OR email LIKE ? ESCAPE '\\' OR role LIKE ? ESCAPE '\\')"); const like = `%${escapeLike(q)}%`; args.push(like, like, like); }
   if (group) { where.push('group_name = ?'); args.push(group); }
   if (status) { where.push('status = ?'); args.push(status); }
   return db.prepare(`SELECT * FROM members WHERE ${where.join(' AND ')} ORDER BY name COLLATE NOCASE`).all(...args);

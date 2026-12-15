@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: church-admin/package-lock.json
+
+      - name: Install (church-admin)
+        working-directory: church-admin
+        run: npm ci
+
+      - name: Unit tests (recurrence + conflicts)
+        working-directory: church-admin
+        run: npm test
+
+      - name: Seed demo database
+        working-directory: church-admin
+        run: npm run seed
+
+      - name: Start server and wait for health check
+        working-directory: church-admin
+        run: |
+          node server/app.js > /tmp/app.log 2>&1 &
+          echo $! > /tmp/app.pid
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:3000/healthz >/dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/app.log
+          exit 1
+
+      - name: Smoke test against running server
+        working-directory: church-admin
+        run: npm run smoke
+
+      - name: Stop server
+        if: always()
+        run: kill $(cat /tmp/app.pid) 2>/dev/null || true

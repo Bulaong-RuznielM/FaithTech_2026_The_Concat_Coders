@@ -101,3 +101,45 @@ Predicted outcome: Text lands at the intended coordinates.
 Observed outcome: worked
 Supersedes: none
 ---
+
+---
+Date: 2026-12-15 16:24
+Problem: Error handler crashed on body-parser errors (churchName is not defined, stack leaked)
+Model/Domain: opencode/muse-ember-1.1-free / Windows 11, node v24.12.0, Express 4 + EJS, church-admin Vercel audit
+Command: `curl -X POST -H "Content-Type: application/json" --data "{bad json" http://localhost:3000/api/notes` (also oversized urlencoded body)
+Output: `500` Express default error page leaking a stack trace ending `ReferenceError: ... error.ejs:6 churchName is not defined at server/app.js:50`
+Expected: `400` for invalid JSON / `413` for oversized bodies, rendered error page or JSON for /api routes, no stack trace
+Root cause: express.urlencoded/express.json run before the middleware that sets res.locals.churchName/user, so parser errors reached the error handler without those locals; the handler also always used status 500 and rendered without a fallback.
+Fix tried + why: Error handler now derives status from err.status (400-599 else 500), defaults churchName/user locals, returns JSON for req.path starting /api/, and renders via callback with a plain-text fallback if rendering itself fails.
+Predicted outcome: Parser errors return 400/413 with a clean page/JSON body and no leaked stack.
+Observed outcome: worked (probe: invalid JSON 400 JSON error, oversized body 413, page-route invalid JSON 400 rendered "Something went wrong")
+Supersedes: none
+---
+
+---
+Date: 2026-12-15 16:24
+Problem: npm.ps1 blocked by PowerShell execution policy on this machine
+Model/Domain: opencode/muse-ember-1.1-free / Windows 11, PowerShell, node v24.12.0, church-admin install
+Command: `npm --version` (bare npm in PowerShell)
+Output: `File C:\Program Files\nodejs\npm.ps1 cannot be loaded because running scripts is disabled on this system. ... UnauthorizedAccess`
+Expected: npm version prints and `npm install` runs
+Root cause: PowerShell ExecutionPolicy blocks the npm.ps1 shim; npm.cmd is unaffected.
+Fix tried + why: Used `npm.cmd` for every npm invocation in PowerShell sessions (does not change the machine execution policy).
+Predicted outcome: Install/run scripts work without altering system policy.
+Observed outcome: worked (npm.cmd install/run used throughout the audit)
+Supersedes: none
+---
+
+---
+Date: 2026-12-15 16:24
+Problem: `vercel build` cannot run locally without a Vercel login
+Model/Domain: opencode/muse-ember-1.1-free / Windows 11, Vercel CLI 69.2.0, church-admin Vercel verification
+Command: `npx.cmd -y vercel build --yes`
+Output: `{"status":"error","reason":"login_required","message":"The saved login is not valid or has expired."}` (exit 1)
+Expected: Local production build in .vercel/output to inspect function tracing (includeFiles)
+Root cause: No valid Vercel CLI login/token on this machine; build requires account auth.
+Fix tried + why: Verified locally by simulating serverless cold starts instead: fresh processes requiring root api/index.js and church-admin/api/index.js with VERCEL=1, NODE_ENV=production and the /tmp DB deleted between runs (including root entry with church-admin/node_modules removed to simulate a root-only Vercel install), exercising healthz/landing/static/demo-login/dashboard/api. Also submitted the pushed repo to the Preflight static checker afterwards.
+Predicted outcome: Cold-start seed, /tmp DB, views and static serving work through both entries; real `vercel build` still needs the account holder's `vercel login`.
+Observed outcome: worked for the simulation (all checks pass on both entries); `vercel build` itself not tested (login required)
+Supersedes: none
+---

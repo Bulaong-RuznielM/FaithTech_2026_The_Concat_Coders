@@ -66,6 +66,7 @@ Useful scripts:
 | `npm run seed` | Seed only if the demo workspace does not exist |
 | `npm run reset` | Rebuild the demo workspace with fresh dates. Other signed-up workspaces are preserved |
 | `npm run smoke` | Run the route smoke test against a running server |
+| `npm test` | Run the recurrence/conflict engine tests (no server needed) |
 
 ## Pages
 
@@ -162,11 +163,24 @@ For a hackathon presentation:
 8. **Tasks and notes**: complete a task, add a private note.
 9. Close on the dashboard and mention the reset: `npm run reset` restores a clean demo in one command.
 
+## Deploy on Vercel
+
+No env vars are required. Import the GitHub repo in Vercel with the defaults (framework preset **Other**); either the repo root or `church-admin/` as the Root Directory works:
+
+- **Repo root (default):** root `vercel.json` rewrites everything to root `api/index.js`, which re-exports this app. Root `package.json` carries the same `express`/`ejs` dependencies and an `engines` pin (`node >=22.13.0`).
+- **`church-admin/` as Root Directory:** `church-admin/vercel.json` + `church-admin/api/index.js` do the same job locally.
+
+Both configs include `views/**`, `public/**` and `server/db/schema.sql` in the function bundle (`includeFiles`), so EJS templates and static CSS/JS ship with the serverless function. There is no build step (`npm run build` is an explicit no-op for checkers expecting one). `GET /healthz` returns `{"ok":true,...}` for uptime checks.
+
+**Data caveat:** Vercel's filesystem is read-only except `/tmp`, so on Vercel the SQLite database (`DB_FILE` unset) lives in `/tmp/bayanihan-church.db` and the demo workspace is reseeded automatically on cold start. That means created accounts, edits and sessions are **lost when the instance recycles** — fine for a public demo, not for real church records. For persistent production data, point `DB_FILE` at durable storage on a long-lived host or migrate the services in `server/services/` to an external database.
+
+Verify locally before deploying: `npm test && npm run seed && npm start`, then `npm run smoke` in a second terminal (see Testing). `npx vercel build` also works from the repo root once the Vercel CLI is linked.
+
 ## Notes and limitations
 
 This is a hackathon demo, not production software.
 
-- Authentication is real in structure (sessions, hashed passwords) but has no email verification, rate limiting, password reset or CSRF tokens.
+- Authentication is real in structure (sessions, hashed passwords, per-instance failed-login throttling, POST-only logout) but has no email verification, password reset or CSRF tokens (state-changing forms rely on `SameSite=Lax` session cookies).
 - Everyone in a workspace sees the same data; roles exist in the database but are not enforced.
 - Notes are personal to the signed-in user; everything else is workspace-wide.
 - SQLite is a single file and is not intended for concurrent production traffic.

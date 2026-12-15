@@ -58,4 +58,17 @@ function safeNext(value, fallback = '/app') {
   }
 }
 
-module.exports = { parseCookies, setCookie, clearCookie, setFlash, readFlash, safeNext };
+// Absolute same-origin URLs (e.g. a Referer header) shrink to a local path;
+// anything off-origin or unparseable falls back. Never redirect off-site.
+function safeSameOriginPath(value, host, fallback = '/') {
+  if (typeof value !== 'string' || !value || !host) return fallback;
+  try {
+    const url = new URL(value);
+    if ((url.protocol !== 'http:' && url.protocol !== 'https:') || url.host !== host) return fallback;
+    return `${url.pathname}${url.search}${url.hash}`;
+  } catch {
+    return fallback;
+  }
+}
+
+module.exports = { parseCookies, setCookie, clearCookie, setFlash, readFlash, safeNext, safeSameOriginPath };

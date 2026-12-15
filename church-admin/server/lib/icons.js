@@ -29,7 +29,9 @@ const paths = {
 function icon(name, size = 20, cls = '') {
   const body = paths[name];
   if (!body) return '';
-  return `<svg class="icon ${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${body}</svg>`;
+  const px = Number.isFinite(Number(size)) ? Math.max(1, Math.round(Number(size))) : 20;
+  const safeCls = /^[a-zA-Z0-9 _-]+$/.test(String(cls || '')) ? String(cls) : '';
+  return `<svg class="icon ${safeCls}" width="${px}" height="${px}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${body}</svg>`;
 }
 
 module.exports = { icon, paths };

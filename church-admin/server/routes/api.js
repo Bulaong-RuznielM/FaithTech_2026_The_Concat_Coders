@@ -64,7 +64,8 @@ router.get('/events/suggest-slots', (req, res) => {
 // Quick note from the dashboard rail.
 router.post('/notes', (req, res) => {
   const { workspace_id: ws, id: userId } = res.locals.user;
-  const body = String((req.body && req.body.body) || '').trim();
+  const rawBody = req.body && req.body.body;
+  const body = (typeof rawBody === 'string' ? rawBody : '').trim();
   if (!body) return res.status(400).json({ error: 'Note is empty' });
   const id = notes.add(ws, userId, body);
   return res.status(201).json({ id, body: body.slice(0, 500) });

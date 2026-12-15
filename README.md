@@ -38,6 +38,7 @@ The demo follows a fictional Metro Manila church, **Bayanihan Bible Church**, an
 - Dark mode first, full light mode, both driven by design tokens ported from the Penpot mockup.
 - Event times stored in UTC, shown in PHT and converted to the viewer's local timezone in the browser.
 - One command to reseed the demo, and a route smoke test (`npm run smoke`).
+- Vercel-ready: root `vercel.json` + `api/index.js` serverless entry (or set the project Root Directory to `church-admin/`); SQLite falls back to `/tmp` with automatic reseed on cold start — see the deploy section in [`church-admin/README.md`](church-admin/README.md).
 
 ## Design
 

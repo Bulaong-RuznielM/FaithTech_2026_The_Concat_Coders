@@ -13,15 +13,23 @@ const fmt = require('../lib/format');
 const router = express.Router();
 
 function pht(dateKey, time) {
-  return new Date(`${dateKey}T${time || '00:00'}:00+08:00`).toISOString();
+  const d = new Date(`${dateKey}T${time || '00:00'}:00+08:00`);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 
+// Real calendar dates only: the regex alone lets 2026-02-30 / 2026-13-45
+// through, which later throws RangeError from toISOString().
 function parseDate(value) {
-  return /^\d{4}-\d{2}-\d{2}$/.test(String(value || '')) ? value : null;
+  return fmt.isValidDayKey(value) ? value : null;
 }
 
 function parseTime(value) {
-  return /^\d{2}:\d{2}$/.test(String(value || '')) ? value : null;
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(String(value || '')) ? value : null;
+}
+
+function positiveInt(value, max = 100000) {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? Math.min(max, Math.floor(n)) : null;
 }
 
 function buildDraft(body) {
@@ -38,8 +46,8 @@ function buildDraft(body) {
   if (!allDay && endDate === date && endTime <= startTime) errors.push('The end time must be after the start time.');
 
   const eventType = TYPES.includes(body.event_type) ? body.event_type : 'Service';
-  const setupMin = Math.max(0, Number(body.setup_min) || 0);
-  const teardownMin = Math.max(0, Number(body.teardown_min) || 0);
+  const setupMin = Math.min(1440, Math.max(0, Number(body.setup_min) || 0));
+  const teardownMin = Math.min(1440, Math.max(0, Number(body.teardown_min) || 0));
   let startsAt = null;
   let endsAt = null;
   if (date && endDate) {
@@ -60,12 +68,12 @@ function buildDraft(body) {
       teardown_at: endsAt ? new Date(new Date(endsAt).getTime() + teardownMin * 60000).toISOString() : null,
       room_id: body.room_id ? Number(body.room_id) : null,
       location: String(body.location || '').trim().slice(0, 120) || null,
-      expected_attendance: Number(body.expected_attendance) || null,
+      expected_attendance: positiveInt(body.expected_attendance),
       visibility: body.visibility === 'public' ? 'public' : 'internal',
       notes: String(body.notes || '').trim().slice(0, 2000),
       status: body.status === 'pending' ? 'pending' : (body.status === 'published' ? 'published' : 'draft'),
       registration_required: body.registration_required === '1' ? 1 : 0,
-      registration_capacity: Number(body.registration_capacity) || null,
+      registration_capacity: positiveInt(body.registration_capacity),
       registration_deadline: parseDate(body.registration_deadline),
       contact_member_id: body.contact_member_id ? Number(body.contact_member_id) : null,
       setup_min: setupMin,
@@ -131,7 +139,7 @@ router.get('/', (req, res) => {
 // ---- create --------------------------------------------------------------
 router.get('/new', (req, res) => {
   const type = TYPES.includes(req.query.type) ? req.query.type : 'Service';
-  const date = /^\d{4}-\d{2}-\d{2}$/.test(req.query.date || '') ? req.query.date : fmt.todayKey();
+  const date = fmt.isValidDayKey(req.query.date) ? req.query.date : fmt.todayKey();
   const tpl = templateFor(type);
   const ws = res.locals.user.workspace_id;
   const defaultRoom = rooms.findByName(ws, tpl.room);
@@ -173,6 +181,12 @@ router.post('/', (req, res) => {
     if (!startTime || !endTime) return renderForm(req, res, { values, errors: ['Choose a start and end time for a repeating event.'] });
     const [y, m, d] = req.body.date.split('-').map(Number);
     const weekday = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+    // Bound materialization to the rolling ~6 months the form promises, so a
+    // far-future repeat_until cannot insert thousands of occurrences.
+    let until = parseDate(req.body.repeat_until);
+    if (!until || until < req.body.date) until = series.addDays(req.body.date, 84);
+    const maxUntil = series.addDays(req.body.date, 186);
+    if (until > maxUntil) until = maxUntil;
     const seriesId = series.create(ws, res.locals.user.id, {
       title: draft.title,
       description: draft.description,
@@ -184,12 +198,11 @@ router.post('/', (req, res) => {
       start_time: startTime,
       end_time: endTime,
       starts_on: req.body.date,
-      until: parseDate(req.body.repeat_until) || null,
+      until,
       setup_min: draft.setup_min,
       teardown_min: draft.teardown_min,
       expected_attendance: draft.expected_attendance
     });
-    const until = parseDate(req.body.repeat_until) || series.addDays(req.body.date, 84);
     series.materialize(ws, seriesId, series.addDays(req.body.date, -28), until);
     setFlash(res, 'success', `Recurring series created. ${blocks.length ? 'Admin override recorded.' : ''}`);
     return res.redirect('/app/events?scope=upcoming');
@@ -292,7 +305,7 @@ router.post('/:id/status', (req, res, next) => {
   if (action === 'approve') events.setStatus(ws, event.id, 'approved', res.locals.user.id);
   else if (action === 'publish') events.setStatus(ws, event.id, 'published', res.locals.user.id);
   else if (action === 'cancel') events.setStatus(ws, event.id, 'cancelled', res.locals.user.id, { reason: req.body.reason });
-  else if (action === 'complete') events.setStatus(ws, event.id, 'completed', res.locals.user.id, { attendance: Number(req.body.attendance) || null });
+  else if (action === 'complete') events.setStatus(ws, event.id, 'completed', res.locals.user.id, { attendance: positiveInt(req.body.attendance) });
   else if (action === 'draft') events.setStatus(ws, event.id, 'draft', res.locals.user.id);
   setFlash(res, 'success', 'Event status updated.');
   res.redirect(`/app/events/${event.id}`);

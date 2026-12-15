@@ -1,0 +1,21 @@
+{
+  "name": "faithtech-2026-the-concat-coders",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FaithTech 2026 Metro Manila hackathon workspace. The app lives in church-admin/; this root package exists so Vercel can deploy the repo as-is.",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "build": "echo no-build-step-server-rendered-express-app",
+    "start": "node church-admin/server/app.js",
+    "seed": "node church-admin/server/db/seed.js",
+    "reset": "node church-admin/server/db/seed.js --reset",
+    "smoke": "node church-admin/scripts/smoke.js",
+    "test": "node church-admin/scripts/engine-test.js"
+  },
+  "dependencies": {
+    "ejs": "^3.1.10",
+    "express": "^4.21.2"
+  }
+}

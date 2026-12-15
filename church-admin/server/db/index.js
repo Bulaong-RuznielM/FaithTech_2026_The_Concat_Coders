@@ -1,4 +1,5 @@
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
 const config = require('../config');
@@ -80,10 +81,22 @@ function postMigrate(conn) {
   }
 }
 
+function openDb(file) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  return new DatabaseSync(file);
+}
+
 function getDb() {
   if (db) return db;
-  fs.mkdirSync(path.dirname(config.dbFile), { recursive: true });
-  db = new DatabaseSync(config.dbFile);
+  try {
+    db = openDb(config.dbFile);
+  } catch (err) {
+    // Read-only deployment filesystem (e.g. Vercel without DB_FILE set):
+    // fall back to an ephemeral database in the OS temp dir.
+    const fallback = path.join(os.tmpdir(), 'bayanihan-church.db');
+    if (path.resolve(fallback) === path.resolve(config.dbFile)) throw err;
+    db = openDb(fallback);
+  }
   db.exec('PRAGMA journal_mode = WAL;');
   db.exec('PRAGMA foreign_keys = ON;');
   preMigrate(db);
