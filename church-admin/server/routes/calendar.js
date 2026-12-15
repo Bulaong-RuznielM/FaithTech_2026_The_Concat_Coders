@@ -1,3 +1,8 @@
+/*
+ * Calendar (GET /app/calendar): month/week/day/agenda views in Manila time
+ * with type/room/status/conflict filters and week-view lane layout.
+ * Invalid `date` query values fall back to the next event (never 500).
+ */
 const express = require('express');
 const events = require('../services/events');
 const rooms = require('../services/rooms');
@@ -40,7 +45,7 @@ function minutesFromTop(iso, key) {
 function decorate(ev, workspaceId) {
   let conflicts = [];
   try {
-    conflicts = findConflicts(getDb(), { workspaceId, event: ev, excludeId: ev.id });
+    conflicts = findConflicts(getDb(), { workspaceId, event: ev, excludeId: ev.id, summaryOnly: true });
   } catch (e) {
     conflicts = [];
   }

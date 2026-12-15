@@ -1,3 +1,8 @@
+/*
+ * JSON API (all behind requireAuth): calendar event feed, live conflict
+ * check for the event form, free-room slot suggestions, and quick notes.
+ * Errors are JSON; invalid ranges/types return 400 or empty results, never 500.
+ */
 const express = require('express');
 const events = require('../services/events');
 const notes = require('../services/notes');

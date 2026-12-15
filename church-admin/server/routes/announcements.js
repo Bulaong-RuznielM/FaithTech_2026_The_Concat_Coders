@@ -1,3 +1,4 @@
+/* Announcements: list with draft/published filter, create, publish, delete. */
 const express = require('express');
 const announcements = require('../services/announcements');
 const { setFlash } = require('../lib/http');

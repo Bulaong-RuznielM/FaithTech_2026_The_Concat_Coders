@@ -1,3 +1,7 @@
+/*
+ * Tasks service — workspace-scoped task list/counts/create/toggle/delete.
+ * Due dates are normalized to ISO or stored null when unparseable.
+ */
 const { getDb } = require('../db');
 
 function list(workspaceId, { show = 'open' } = {}) {
@@ -5,7 +9,7 @@ function list(workspaceId, { show = 'open' } = {}) {
   const where = ['workspace_id = ?'];
   if (show === 'open') where.push('done = 0');
   if (show === 'done') where.push('done = 1');
-  return db.prepare(`SELECT * FROM tasks WHERE ${where.join(' AND ')} ORDER BY done ASC, due_at IS NULL, due_at ASC`).all(workspaceId);
+  return db.prepare(`SELECT * FROM tasks WHERE ${where.join(' AND ')} ORDER BY done ASC, due_at IS NULL, due_at ASC LIMIT 500`).all(workspaceId);
 }
 
 function counts(workspaceId) {

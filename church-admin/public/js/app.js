@@ -1,3 +1,9 @@
+/*
+ * App-shell behavior: flash auto-dismiss, mobile sidebar drawer, destructive
+ * form confirmations, dashboard quick-note (JSON with form-post fallback),
+ * event carousel arrows, print buttons, and #new deep-link panels.
+ * All user text is inserted with textContent (never innerHTML).
+ */
 (function () {
   // Flash messages: dismiss + auto-hide.
   document.querySelectorAll('[data-flash]').forEach(function (flash) {

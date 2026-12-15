@@ -1,3 +1,10 @@
+/*
+ * SQLite connection lifecycle (built-in node:sqlite): opens the configured
+ * DB file (falling back to the OS temp dir when the filesystem is read-only,
+ * e.g. Vercel without DB_FILE), enables WAL + foreign keys, runs column/data
+ * migrations, applies schema.sql, and backfills default rooms. `tx()` wraps
+ * a callback in a transaction with rollback on error. See docs/database.md.
+ */
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');

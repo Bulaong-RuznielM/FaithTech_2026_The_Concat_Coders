@@ -1,3 +1,8 @@
+/*
+ * Dark/light theme: applies the saved preference (localStorage), then keeps
+ * toggle buttons, aria-pressed, titles, and the theme-color meta in sync.
+ * Loaded with `defer` in every layout; storage failures are ignored.
+ */
 (function () {
   var KEY = 'bayanihan-theme';
   var root = document.documentElement;

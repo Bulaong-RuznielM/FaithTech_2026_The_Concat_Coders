@@ -1,3 +1,4 @@
+/* Member directory: searchable/filterable list, add-member form, profile. */
 const express = require('express');
 const members = require('../services/members');
 const { setFlash } = require('../lib/http');

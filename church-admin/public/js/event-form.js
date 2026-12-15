@@ -1,3 +1,8 @@
+/*
+ * Event form behavior: disables recurrence fields unless the event repeats,
+ * converts PHT form times to UTC ISO for the live conflict check
+ * (POST /api/events/check), and renders findings with textContent only.
+ */
 (function () {
   var form = document.getElementById('event-form');
   if (!form) return;

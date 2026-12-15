@@ -1,3 +1,8 @@
+/*
+ * Rooms service — workspace rooms with capacities and buffer minutes used
+ * by the conflicts engine. `ensureDefaults` seeds the five default rooms
+ * for a workspace that has none.
+ */
 const { getDb } = require('../db');
 
 const DEFAULTS = [

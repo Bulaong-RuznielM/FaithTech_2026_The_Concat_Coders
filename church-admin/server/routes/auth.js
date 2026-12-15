@@ -1,3 +1,8 @@
+/*
+ * Auth routes: login (timing-equalized via a dummy hash, failed-attempt
+ * throttled per IP+email), one-click demo login, signup (creates a seeded
+ * workspace), and POST-only logout.
+ */
 const express = require('express');
 const config = require('../config');
 const { findUserByEmail } = require('../services/users');

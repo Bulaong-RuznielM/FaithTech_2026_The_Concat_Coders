@@ -1,3 +1,7 @@
+/*
+ * Users service — account lookup by email (case-insensitive) or id.
+ * Password verification lives in server/auth/password.js.
+ */
 const { getDb } = require('../db');
 
 function findUserByEmail(email) {

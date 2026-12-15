@@ -1,3 +1,9 @@
+/*
+ * Small HTTP helpers: cookie parsing/setting/clearing, one-shot flash
+ * messages carried in a short-lived cookie, and redirect-target validation
+ * (safeNext for local paths, safeSameOriginPath for absolute Referer URLs)
+ * so user-supplied targets can never redirect off-site.
+ */
 function parseCookies(header = '') {
   const out = {};
   header.split(';').forEach((part) => {

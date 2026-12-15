@@ -1,3 +1,4 @@
+/* Public landing page (GET /) with live counters from the demo workspace. */
 const express = require('express');
 const config = require('../config');
 const { findUserByEmail } = require('../services/users');

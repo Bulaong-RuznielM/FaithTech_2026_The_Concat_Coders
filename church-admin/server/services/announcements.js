@@ -1,12 +1,16 @@
+/*
+ * Announcements service — workspace-scoped CRUD with pinned-first ordering,
+ * draft/published status filters, and publish timestamps.
+ */
 const { getDb } = require('../db');
 
 function list(workspaceId, { status = '' } = {}) {
   const db = getDb();
   if (status) {
-    return db.prepare('SELECT * FROM announcements WHERE workspace_id = ? AND status = ? ORDER BY pinned DESC, created_at DESC')
+    return db.prepare('SELECT * FROM announcements WHERE workspace_id = ? AND status = ? ORDER BY pinned DESC, created_at DESC LIMIT 500')
       .all(workspaceId, status);
   }
-  return db.prepare('SELECT * FROM announcements WHERE workspace_id = ? ORDER BY pinned DESC, created_at DESC').all(workspaceId);
+  return db.prepare('SELECT * FROM announcements WHERE workspace_id = ? ORDER BY pinned DESC, created_at DESC LIMIT 500').all(workspaceId);
 }
 
 function latest(workspaceId, limit = 3) {

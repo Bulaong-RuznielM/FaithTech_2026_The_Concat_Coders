@@ -1,3 +1,4 @@
+/* Private notes pages (form posts; the JSON quick-note API is in api.js). */
 const express = require('express');
 const notes = require('../services/notes');
 const { setFlash } = require('../lib/http');

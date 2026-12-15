@@ -1,3 +1,12 @@
+/*
+ * Bayanihan Church Admin — Express application entrypoint.
+ *
+ * Wires middleware (security headers, static assets, session user, template
+ * locals, one-time demo seeding), mounts every router, and owns the 404 and
+ * error handlers. Exports the app for local `listen`, scripts/host.js, and
+ * the Vercel serverless entries (api/index.js re-exports this module).
+ * See docs/architecture.md for the full request lifecycle.
+ */
 const path = require('node:path');
 const express = require('express');
 const config = require('./config');
@@ -26,6 +35,7 @@ app.use((req, res, next) => {
 
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, '..', 'views'));
+if (process.env.NODE_ENV === 'production') app.set('view cache', true);
 app.use(express.urlencoded({ extended: false, limit: '200kb' }));
 app.use(express.json({ limit: '200kb' }));
 app.use(express.static(path.join(__dirname, '..', 'public'), {
@@ -34,6 +44,11 @@ app.use(express.static(path.join(__dirname, '..', 'public'), {
 
 app.get('/healthz', (req, res) => {
   res.json({ ok: true, uptime: Math.round(process.uptime()) });
+});
+
+app.get('/favicon.ico', (req, res) => {
+  res.type('image/svg+xml').set('Cache-Control', 'public, max-age=86400')
+    .send('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#EA580C"/><text x="32" y="44" font-family="sans-serif" font-size="36" font-weight="700" fill="#fff" text-anchor="middle">B</text></svg>');
 });
 
 app.use(attachUser);

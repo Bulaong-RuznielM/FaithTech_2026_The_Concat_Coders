@@ -1,3 +1,10 @@
+/*
+ * Events routes: planning list with scopes/filters, create/edit form with
+ * strict date/time validation and conflict blocking (admin override is
+ * recorded in history), recurring-series creation, detail tabs, status
+ * actions, and all planning sub-actions (roles/assignments/checklist/
+ * schedule/resources). Sub-actions 404 on foreign-workspace events.
+ */
 const express = require('express');
 const events = require('../services/events');
 const rooms = require('../services/rooms');
@@ -121,7 +128,7 @@ router.get('/', (req, res) => {
   const db = getDb();
   const list = events.list(ws, filters).map((ev) => {
     let conflicts = [];
-    try { conflicts = findConflicts(db, { workspaceId: ws, event: ev, excludeId: ev.id }); } catch (e) { conflicts = []; }
+    try { conflicts = findConflicts(db, { workspaceId: ws, event: ev, excludeId: ev.id, summaryOnly: true }); } catch (e) { conflicts = []; }
     return { ...ev, conflicts, conflictCount: conflicts.filter((c) => c.severity !== 'info').length };
   });
   res.render('pages/events', {

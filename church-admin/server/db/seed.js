@@ -1,3 +1,10 @@
+/*
+ * Demo content factory: builds a complete workspace (admin user, 40 members,
+ * rooms, recurring series materialized 28 days back to 56 days ahead, one-off
+ * events incl. a deliberate room conflict, announcements, tasks, notes).
+ * Used by `npm run seed/reset` (CLI at the bottom) and by signup
+ * (createWorkspace) and first-boot seeding (resetDemo via app.js).
+ */
 const { getDb, tx } = require('./index');
 const { hashPassword } = require('../auth/password');
 const { todayKey } = require('../lib/format');

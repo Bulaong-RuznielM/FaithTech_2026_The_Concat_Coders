@@ -114,13 +114,18 @@ function roomConflicts(db, workspaceId, event, selfId) {
   const proposed = effectiveWindow(event);
   if (!proposed) return [];
 
+  // SQL pre-filter to the only window that can overlap (the precise
+  // buffer-aware check still runs in JS below); bounds are supersets of
+  // effectiveWindow() so no true clash is filtered out.
+  const padMs = buffer * 60 * 1000;
   const rows = db.prepare(
     `SELECT id, title, starts_at, ends_at, setup_at, teardown_at
        FROM events
       WHERE workspace_id = ? AND room_id = ? AND status <> 'cancelled'
         AND (? IS NULL OR id <> ?)
+        AND COALESCE(setup_at, starts_at) < ? AND COALESCE(teardown_at, ends_at) > ?
       ORDER BY starts_at`
-  ).all(workspaceId, roomId, selfId, selfId);
+  ).all(workspaceId, roomId, selfId, selfId, iso(proposed.end + padMs), iso(proposed.start - padMs));
 
   const findings = [];
   for (const row of rows) {
@@ -168,25 +173,27 @@ function volunteerConflicts(db, workspaceId, event, selfId) {
       WHERE e.workspace_id = ? AND a.event_id = ?
       ORDER BY m.name COLLATE NOCASE`
   ).all(workspaceId, workspaceId, selfId);
+  if (!assigned.length) return [];
+
+  // One query for every other overlapping event of every assigned member
+  // (previously one query per member). Time bounds are normalized ISO
+  // strings; the JS grouping below preserves the same findings.
+  const rows = db.prepare(
+    `SELECT DISTINCT e.id, e.title, e.starts_at, e.ends_at, m.id AS member_id, m.name AS member_name
+       FROM event_assignments a
+       JOIN events e ON e.id = a.event_id
+       JOIN members m ON m.id = a.member_id AND m.workspace_id = ?
+      WHERE e.workspace_id = ? AND e.id <> ?
+        AND e.status <> 'cancelled'
+        AND e.starts_at < ? AND e.ends_at > ?
+        AND a.member_id IN (SELECT member_id FROM event_assignments WHERE event_id = ?)
+      ORDER BY e.starts_at, m.name COLLATE NOCASE`
+  ).all(workspaceId, workspaceId, selfId, iso(endsMs), iso(startsMs), selfId);
 
   const byEvent = new Map();
-  for (const member of assigned) {
-    const others = db.prepare(
-      `SELECT DISTINCT e.id, e.title, e.starts_at, e.ends_at
-         FROM event_assignments a
-         JOIN events e ON e.id = a.event_id
-        WHERE a.member_id = ? AND e.workspace_id = ? AND e.id <> ?
-          AND e.status <> 'cancelled'`
-    ).all(member.member_id, workspaceId, selfId);
-
-    for (const other of others) {
-      const otherStart = toMs(other.starts_at);
-      const otherEnd = toMs(other.ends_at);
-      if (otherStart === null || otherEnd === null) continue;
-      if (startsMs >= otherEnd || endsMs <= otherStart) continue;
-      if (!byEvent.has(other.id)) byEvent.set(other.id, { event: other, names: [] });
-      byEvent.get(other.id).names.push(member.name);
-    }
+  for (const row of rows) {
+    if (!byEvent.has(row.id)) byEvent.set(row.id, { event: row, names: [] });
+    byEvent.get(row.id).names.push(row.member_name);
   }
 
   const findings = [];
@@ -269,7 +276,7 @@ function checklistConflicts(db, workspaceId, event, selfId, startsMs, now) {
   }];
 }
 
-function findConflicts(db, { workspaceId, event, excludeId } = {}) {
+function findConflicts(db, { workspaceId, event, excludeId, summaryOnly = false } = {}) {
   if (!db || !event) throw new TypeError('findConflicts requires a db and an event');
   if (event.status === 'cancelled') return [];
 
@@ -277,13 +284,20 @@ function findConflicts(db, { workspaceId, event, excludeId } = {}) {
   const now = Date.now();
   const startsMs = toMs(event.starts_at);
 
-  return [
+  const findings = [
     ...roomConflicts(db, workspaceId, event, selfId),
     ...capacityConflicts(db, workspaceId, event),
-    ...volunteerConflicts(db, workspaceId, event, selfId),
-    ...rolesConflicts(db, workspaceId, event, selfId, startsMs, now),
-    ...checklistConflicts(db, workspaceId, event, selfId, startsMs, now)
+    ...volunteerConflicts(db, workspaceId, event, selfId)
   ];
+  // summaryOnly callers (event list, calendar) display counts excluding
+  // info-severity findings, so skip the two extra per-event queries there.
+  if (!summaryOnly) {
+    findings.push(
+      ...rolesConflicts(db, workspaceId, event, selfId, startsMs, now),
+      ...checklistConflicts(db, workspaceId, event, selfId, startsMs, now)
+    );
+  }
+  return findings;
 }
 
 function suggestSlots(db, { workspaceId, roomId, durationMin, fromDateKey, days = 14 } = {}) {
@@ -298,11 +312,13 @@ function suggestSlots(db, { workspaceId, roomId, durationMin, fromDateKey, days 
   if (fromMs === null) return [];
 
   const buffer = Math.max(0, Number(room.buffer_min) || 0);
+  const padMs = buffer * 60 * 1000;
   const bookings = db.prepare(
     `SELECT starts_at, ends_at, setup_at, teardown_at
        FROM events
-      WHERE workspace_id = ? AND room_id = ? AND status <> 'cancelled'`
-  ).all(workspaceId, roomId)
+      WHERE workspace_id = ? AND room_id = ? AND status <> 'cancelled'
+        AND COALESCE(setup_at, starts_at) < ? AND COALESCE(teardown_at, ends_at) > ?`
+  ).all(workspaceId, roomId, iso(fromMs + dayCount * DAY_MS + padMs), iso(fromMs - padMs))
     .map((row) => effectiveWindow(row, buffer))
     .filter(Boolean);
 

@@ -1,3 +1,9 @@
+/*
+ * Events service — all SQL for the `events` table and its planning children
+ * (roles, assignments, checklist, schedule, resources, history). Every query
+ * filters by workspace_id; `get()` assembles the full detail aggregate the
+ * event page renders. Search terms escape LIKE wildcards.
+ */
 const { getDb } = require('../db');
 const { phtDateKey, todayKey } = require('../lib/format');
 const { templateFor, checklistFor } = require('../lib/event-templates');

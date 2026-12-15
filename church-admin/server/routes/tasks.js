@@ -1,3 +1,8 @@
+/*
+ * Tasks: list (open/done/all), create, toggle, delete. The toggle redirect
+ * back to the Referer is forced same-origin (safeSameOriginPath) so it can
+ * never become an open redirect.
+ */
 const express = require('express');
 const tasks = require('../services/tasks');
 const { setFlash, safeSameOriginPath } = require('../lib/http');

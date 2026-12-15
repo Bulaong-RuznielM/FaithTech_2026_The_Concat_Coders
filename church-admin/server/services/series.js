@@ -1,3 +1,9 @@
+/*
+ * Recurring-series service: stores the series definition and materializes
+ * it into concrete `events` rows (idempotent via the
+ * UNIQUE(series_id, occurrence_date) index). New occurrences get the type's
+ * template roles/checklist; `extendUpcoming` rolls the window forward.
+ */
 const { getDb } = require('../db');
 const recurrence = require('../lib/recurrence');
 const { templateFor, checklistFor } = require('../lib/event-templates');

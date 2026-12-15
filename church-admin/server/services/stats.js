@@ -1,3 +1,8 @@
+/*
+ * Dashboard statistics: workspace totals (members, upcoming events,
+ * scheduled volunteers, average Sunday attendance) for /app, and the
+ * public landing-page counters (`overview`).
+ */
 const { getDb } = require('../db');
 
 function dashboard(workspaceId) {

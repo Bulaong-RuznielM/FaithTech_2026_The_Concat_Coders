@@ -1,3 +1,8 @@
+/*
+ * Cookie sessions backed by the `sessions` table: create/end sessions,
+ * resolve the current user for attachUser, and gate routes with requireAuth.
+ * The `sid` cookie is HttpOnly + SameSite=Lax (Secure in production).
+ */
 const crypto = require('node:crypto');
 const { getDb } = require('../db');
 const config = require('../config');

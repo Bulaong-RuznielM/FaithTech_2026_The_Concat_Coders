@@ -1,16 +1,34 @@
+/*
+ * Date/time formatting in Asia/Manila (the stored instants are UTC).
+ * Formatters are cached per timezone — Intl construction is expensive and
+ * these helpers run for every timestamp on a page. `isValidDayKey` is the
+ * single source of truth for real-calendar-date validation.
+ */
 const config = require('../config');
 
 const TZ = config.timezone;
 const DAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+// Intl.DateTimeFormat construction is expensive and these helpers run for
+// every timestamp on a page; cache one formatter per timezone.
+const formatterCache = new Map();
+function formatterFor(tz) {
+  let fmt = formatterCache.get(tz);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat('en-US', {
+      timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', hour12: true, weekday: 'short'
+    });
+    formatterCache.set(tz, fmt);
+  }
+  return fmt;
+}
+
 function parts(iso, tz = TZ) {
   const d = iso instanceof Date ? iso : new Date(iso);
   if (Number.isNaN(d.getTime())) return null;
-  const fmt = new Intl.DateTimeFormat('en-US', {
-    timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', hour12: true, weekday: 'short'
-  });
+  const fmt = formatterFor(tz);
   const o = {};
   for (const p of fmt.formatToParts(d)) o[p.type] = p.value;
   return o;

@@ -1,3 +1,8 @@
+/*
+ * Converts server-rendered Manila (PHT) timestamps marked [data-utc] into
+ * the viewer's local timezone via Intl.DateTimeFormat. With JS off, the
+ * Manila time rendered by the server remains visible.
+ */
 (function () {
   var nodes = document.querySelectorAll('[data-utc]');
   if (!nodes.length) return;

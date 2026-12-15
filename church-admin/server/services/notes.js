@@ -1,8 +1,13 @@
+/*
+ * Notes service — the only per-user (not just per-workspace) data: every
+ * query filters by both workspace_id and user_id. Bodies are capped at 500
+ * characters.
+ */
 const { getDb } = require('../db');
 
 function list(workspaceId, userId) {
   return getDb().prepare(
-    'SELECT * FROM notes WHERE workspace_id = ? AND user_id = ? ORDER BY created_at DESC, id DESC'
+    'SELECT * FROM notes WHERE workspace_id = ? AND user_id = ? ORDER BY created_at DESC, id DESC LIMIT 500'
   ).all(workspaceId, userId);
 }
 

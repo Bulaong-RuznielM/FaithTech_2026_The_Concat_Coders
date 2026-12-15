@@ -1,3 +1,9 @@
+/*
+ * Event-planning mutations: roles, volunteer assignments, checklist items,
+ * run-of-show schedule entries, and resources. Every mutation first verifies
+ * the event belongs to the caller's workspace (eventOrNull), so child rows
+ * can never be written across tenants. Also ranks volunteer suggestions.
+ */
 const { getDb } = require('../db');
 const { addHistory } = require('./events');
 

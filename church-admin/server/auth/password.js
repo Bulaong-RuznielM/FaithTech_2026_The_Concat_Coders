@@ -1,3 +1,8 @@
+/*
+ * Password hashing with scrypt (N=16384, 64-byte key, random 16-byte salt),
+ * stored as `scrypt$N$salt$hash`. Verification is constant-time and returns
+ * false (never throws) for malformed stored values.
+ */
 const crypto = require('node:crypto');
 
 const N = 16384;

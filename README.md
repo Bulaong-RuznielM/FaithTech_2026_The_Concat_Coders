@@ -76,6 +76,17 @@ Open <http://localhost:3000> and choose **Use the demo workspace**, or log in wi
 
 See [`church-admin/README.md`](church-admin/README.md) for the architecture, editing guide, demo script, **venue WiFi hosting instructions** and limitations.
 
+## Documentation
+
+Full codebase documentation lives in [`docs/`](docs/README.md):
+
+- [`docs/architecture.md`](docs/architecture.md) — layers, request lifecycle, auth, time model, series/conflicts engines, Vercel topology
+- [`docs/routes-and-api.md`](docs/routes-and-api.md) — every route and JSON endpoint
+- [`docs/database.md`](docs/database.md) — schema, migrations, workspace isolation, seeding
+- [`docs/configuration.md`](docs/configuration.md) — all env vars and resolution order
+- [`docs/file-index.md`](docs/file-index.md) — purpose of every source file
+- [`docs/operations.md`](docs/operations.md) — run/test/deploy commands, troubleshooting, limitations
+
 ## Repository Structure
 
 ```
@@ -83,6 +94,9 @@ See [`church-admin/README.md`](church-admin/README.md) for the architecture, edi
 ├── README.md
 ├── AGENTS.md
 ├── SIM.md                  # Shared failure log
+├── docs/                   # Codebase documentation (see above)
+├── api/index.js            # Vercel serverless entry (repo-root project)
+├── vercel.json             # Vercel rewrites + function file inclusion
 ├── church-admin/           # The demo application
 │   ├── server/             # Express app, auth, SQLite, services, routes
 │   ├── views/              # EJS layouts and pages

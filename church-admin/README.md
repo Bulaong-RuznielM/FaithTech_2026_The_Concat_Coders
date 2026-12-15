@@ -114,6 +114,8 @@ church-admin/
 
 All SQL lives in `server/services/`. Pages never query the database directly. Every tenant table has a `workspace_id` and every query filters on it.
 
+**Full codebase documentation** (architecture, routes/API reference, database schema, configuration, file-by-file index, operations) lives in [`../docs/`](../docs/README.md) at the repo root.
+
 ## Editing guide
 
 **Change the church name or demo login:** copy `.env.example` to `.env` and edit `CHURCH_NAME`. The demo email and password are in `server/config.js`.

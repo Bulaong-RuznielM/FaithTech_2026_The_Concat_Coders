@@ -1,3 +1,9 @@
+/*
+ * Runtime configuration: loads church-admin/.env (if present; existing
+ * process env always wins), then exports typed settings. The database path
+ * resolves as DB_FILE, else /tmp on Vercel, else data/church.db locally.
+ * See docs/configuration.md for every variable.
+ */
 const os = require('node:os');
 const path = require('node:path');
 

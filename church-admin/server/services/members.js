@@ -1,3 +1,8 @@
+/*
+ * Members service — directory queries for one workspace: filtered list
+ * (name/email/role search with escaped LIKE wildcards, group, status),
+ * profile lookup, group counts, serving history, and creation.
+ */
 const { getDb } = require('../db');
 
 function escapeLike(value) {
@@ -11,7 +16,7 @@ function list(workspaceId, { q = '', group = '', status = '' } = {}) {
   if (q) { where.push("(name LIKE ? ESCAPE '\\' OR email LIKE ? ESCAPE '\\' OR role LIKE ? ESCAPE '\\')"); const like = `%${escapeLike(q)}%`; args.push(like, like, like); }
   if (group) { where.push('group_name = ?'); args.push(group); }
   if (status) { where.push('status = ?'); args.push(status); }
-  return db.prepare(`SELECT * FROM members WHERE ${where.join(' AND ')} ORDER BY name COLLATE NOCASE`).all(...args);
+  return db.prepare(`SELECT * FROM members WHERE ${where.join(' AND ')} ORDER BY name COLLATE NOCASE LIMIT 500`).all(...args);
 }
 
 function get(workspaceId, id) {
