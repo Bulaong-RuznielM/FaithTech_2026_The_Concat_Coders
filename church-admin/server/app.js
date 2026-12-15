@@ -125,6 +125,7 @@ app.use((req, res, next) => {
   res.locals.currentPath = req.path;
   res.locals.demoMode = config.demoMode;
   res.locals.production = config.production;
+  res.locals.googleConfigured = config.googleConfigured;
   next();
 });
 

@@ -84,6 +84,11 @@ module.exports = {
   production,
   demoMode,
   productionProblems,
+  // Google OAuth (optional): both values required; the button stays hidden
+  // and /auth/google 404s until a Google OAuth client is configured.
+  googleClientId: process.env.GOOGLE_CLIENT_ID || '',
+  googleClientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
+  get googleConfigured() { return Boolean(this.googleClientId && this.googleClientSecret); },
   demoEmail: 'sarah@bayanihan.church',
   demoPassword: 'demo1234',
   timezone: 'Asia/Manila',

@@ -17,6 +17,15 @@ required (`requireAuth` redirects to `/login?next=<path>` for pages).
 | `GET /signup` | routes/auth.js | Create-workspace form |
 | `POST /signup` | routes/auth.js | Validates fields (email shape, password ≥8, confirm match, unique email → 409), creates a seeded workspace via `createWorkspace`, signs in. Failures re-render the form (400/409/500) |
 | `POST /logout` | routes/auth.js | Ends the session. **POST-only** — `GET /logout` is 404 |
+| `POST /login-link` | routes/auth.js | Passwordless login: mails a one-time sign-in link; response is generic whether or not the account exists |
+| `GET /login-link?token=` | routes/auth.js | Confirmation page naming the account (does not consume the token) |
+| `POST /login-link/confirm` | routes/auth.js | Consumes the token and starts a session → `/app` |
+| `GET /verify-email?token=` | routes/auth.js | Consumes a verification token (production signups), then → `/login` |
+| `POST /resend-verification` | routes/auth.js | Re-mails the verification link (generic response, throttled) |
+| `POST /forgot-password` | routes/auth.js | Mails a 1-hour reset link (generic response, throttled) |
+| `GET /reset-password?token=` · `POST /reset-password` | routes/auth.js | Reset form; POST validates policy, consumes token, invalidates all sessions |
+| `GET /accept-invite?token=` · `POST /accept-invite` | routes/auth.js | Invite acceptance: set name + password, auto-logs in |
+| `GET /auth/google` · `GET /auth/google/callback` | routes/auth.js | Google OAuth (404 unless `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` set); errors redirect to `/login` with flash |
 
 ## Authenticated pages
 

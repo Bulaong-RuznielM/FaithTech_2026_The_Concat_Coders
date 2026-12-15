@@ -13,9 +13,9 @@ const users = require('../services/users');
 const { findUserByEmail } = users;
 const { verifyPassword, hashPassword } = require('../auth/password');
 const { loginUser, endSession } = require('../auth');
-const { setFlash, safeNext } = require('../lib/http');
+const { setFlash, safeNext, setCookie, clearCookie, parseCookies } = require('../lib/http');
 const { createWorkspace } = require('../db/seed');
-const { createToken, consumeToken } = require('../services/auth-tokens');
+const { createToken, consumeToken, peekToken } = require('../services/auth-tokens');
 const throttle = require('../services/throttle');
 const { sendMail } = require('../lib/mailer');
 
@@ -195,6 +195,152 @@ router.post('/forgot-password', async (req, res) => {
   // Identical response whether or not the account exists (no enumeration).
   setFlash(res, 'success', 'If an account exists for that email, a password reset link is on its way.');
   return res.redirect('/login');
+});
+
+async function sendLoginLinkEmail(req, user) {
+  const token = createToken(user.id, 'login', 15 * 60 * 1000);
+  try {
+    await sendMail({
+      to: user.email,
+      subject: `Your sign-in link for ${config.churchName}`,
+      text: `Sign in to ${config.churchName} with this one-time link (valid 15 minutes):\n${baseUrl(req)}/login-link?token=${token}\n\nYou will confirm on the page it opens. If you did not request this, ignore this email.`
+    });
+  } catch (err) {
+    // eslint-disable-next-line no-console
+    console.error('[mail] login-link send failed:', err && err.message);
+  }
+}
+
+// Passwordless email login: request a one-time link. Response is identical
+// whether or not the account exists (no enumeration); a link is only mailed
+// for existing accounts that may sign in (verified in production).
+router.post('/login-link', async (req, res) => {
+  const email = String(req.body.email || '').trim();
+  const key = `magic:${clientIp(req)}:${email.toLowerCase()}`;
+  if (email && !throttle.isThrottled(key, { limit: 5 })) {
+    throttle.recordAttempt(key);
+    const user = findUserByEmail(email);
+    if (user && (!config.production || user.email_verified)) await sendLoginLinkEmail(req, user);
+  }
+  setFlash(res, 'success', 'If an account exists for that email, a one-time sign-in link is on its way.');
+  return res.redirect('/login');
+});
+
+// Landing on the emailed link does NOT consume the token (mail scanners
+// prefetch links); it shows a confirmation page naming the account.
+router.get('/login-link', (req, res) => {
+  const token = String(req.query.token || '');
+  const userId = peekToken(token, 'login');
+  const user = userId ? users.findUserById(userId) : null;
+  if (!user) {
+    setFlash(res, 'error', 'This sign-in link is invalid or has expired. Request a fresh one below.');
+    return res.redirect('/login');
+  }
+  return res.render('pages/login-link', { title: 'Confirm sign-in', active: '', email: user.email, token });
+});
+
+router.post('/login-link/confirm', (req, res) => {
+  const token = String(req.body.token || '');
+  const userId = consumeToken(token, 'login');
+  if (!userId) {
+    setFlash(res, 'error', 'This sign-in link is invalid or has expired. Request a fresh one below.');
+    return res.redirect('/login');
+  }
+  const user = users.findUserById(userId);
+  if (!user || (config.production && !user.email_verified)) {
+    setFlash(res, 'error', 'This sign-in link is invalid or has expired. Request a fresh one below.');
+    return res.redirect('/login');
+  }
+  loginUser(res, user.id);
+  setFlash(res, 'success', `Welcome back, ${user.name.split(' ')[0]}.`);
+  return res.redirect('/app');
+});
+
+// Google OAuth ("Continue with Google"), active only when
+// GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET are configured. The redirect URI
+// is derived from the request host: register
+// <your-origin>/auth/google/callback in the Google OAuth client.
+const GOOGLE_STATE_COOKIE = 'oauth_state';
+function googleRedirectUri(req) {
+  return `${req.protocol}://${req.get('host')}/auth/google/callback`;
+}
+
+router.get('/auth/google', (req, res, next) => {
+  if (!config.googleConfigured) return next();
+  const crypto = require('node:crypto');
+  const state = crypto.randomBytes(24).toString('hex');
+  setCookie(res, GOOGLE_STATE_COOKIE, state, { maxAge: 600, secure: true });
+  const params = new URLSearchParams({
+    client_id: config.googleClientId,
+    redirect_uri: googleRedirectUri(req),
+    response_type: 'code',
+    scope: 'openid email profile',
+    state,
+    access_type: 'online',
+    prompt: 'select_account'
+  });
+  return res.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`);
+});
+
+router.get('/auth/google/callback', async (req, res, next) => {
+  if (!config.googleConfigured) return next();
+  const failToLogin = (message) => {
+    setFlash(res, 'error', message);
+    return res.redirect('/login');
+  };
+  const expectedState = parseCookies(req.headers.cookie || '')[GOOGLE_STATE_COOKIE];
+  clearCookie(res, GOOGLE_STATE_COOKIE);
+  if (!req.query.code || !expectedState || String(req.query.state || '') !== expectedState) {
+    return failToLogin('Google sign-in was cancelled or could not be verified. Try again.');
+  }
+  try {
+    const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        code: String(req.query.code),
+        client_id: config.googleClientId,
+        client_secret: config.googleClientSecret,
+        redirect_uri: googleRedirectUri(req),
+        grant_type: 'authorization_code'
+      }).toString()
+    });
+    const tokenData = await tokenRes.json().catch(() => ({}));
+    if (!tokenRes.ok || !tokenData.access_token) {
+      return failToLogin('Google sign-in failed. Please try again or use email.');
+    }
+    const infoRes = await fetch('https://openidconnect.googleapis.com/v1/userinfo', {
+      headers: { authorization: `Bearer ${tokenData.access_token}` }
+    });
+    const profile = await infoRes.json().catch(() => ({}));
+    if (!infoRes.ok || !profile.email || profile.email_verified !== true) {
+      return failToLogin('Google did not return a verified email address. Use email sign-in instead.');
+    }
+    const email = String(profile.email).trim();
+    let user = findUserByEmail(email);
+    if (!user) {
+      const name = String(profile.name || email.split('@')[0]).trim().slice(0, 100);
+      const { userId } = createWorkspace({
+        churchName: `${name}'s workspace`,
+        name,
+        email,
+        password: require('node:crypto').randomBytes(32).toString('hex'),
+        seedDemo: config.demoMode,
+        emailVerified: true
+      });
+      user = users.findUserById(userId);
+    } else if (!user.email_verified) {
+      users.setEmailVerified(user.id);
+      user = users.findUserById(user.id);
+    }
+    loginUser(res, user.id);
+    setFlash(res, 'success', `Welcome, ${user.name.split(' ')[0]}.`);
+    return res.redirect('/app');
+  } catch (err) {
+    // eslint-disable-next-line no-console
+    console.error('[auth/google]', err && err.message);
+    return failToLogin('Google sign-in failed. Please try again or use email.');
+  }
 });
 
 function renderTokenForm(res, mode, token, error, status = 200) {
