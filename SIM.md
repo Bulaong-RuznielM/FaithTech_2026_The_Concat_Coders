@@ -171,3 +171,17 @@ Predicted outcome: Build finds `public`, catch-all rewrite still routes everythi
 Observed outcome: worked. Production deployment READY and aliased to https://bayanihan-church-admin.vercel.app (`--verify` 200, title "Bayanihan Bible Church"); unauthenticated live check passed healthz/landing/CSS/demo-login/dashboard/calendar/API, and /church-admin/server/app.js, /server/app.js, /package.json all 404 (no source exposure from outputDirectory=public).
 Supersedes: none
 ---
+
+---
+Date: 2026-12-15 16:41
+Problem: `vercel git connect` rejected: GitHub Login Connection required first
+Model/Domain: opencode/muse-ember-1.1-free / Windows 11, Vercel CLI 69.2.0, deploy-on-push setup
+Command: `npx.cmd -y vercel git connect --project bayanihan-church-admin --yes https://github.com/Bulaong-RuznielM/FaithTech_2026_The_Concat_Coders.git`
+Output: `Error: Failed to link Bulaong-RuznielM/FaithTech_2026_The_Concat_Coders. You need to add a Login Connection to your GitHub account first. (400)`
+Expected: Project linked to the GitHub repo so pushes to main auto-deploy to production
+Root cause: The Vercel account's CLI device login is not a GitHub login connection; linking a repo requires an OAuth Login Connection (and possibly Vercel GitHub App installation approval by the repo owner), which only the account holder can authorize in a browser.
+Fix tried + why: Opened https://vercel.com/pachogiromkenjivercel-7422/bayanihan-church-admin/settings/git in the in-app browser for the user to complete (Continue with GitHub / add Login Connection, then Connect Git Repository); CLI connect can be re-run afterwards with the same command.
+Predicted outcome: After the GitHub Login Connection exists, git connect succeeds and pushes to main deploy to production automatically (branches/PRs get previews).
+Observed outcome: not tested (awaiting user's browser authorization)
+Supersedes: none
+---
