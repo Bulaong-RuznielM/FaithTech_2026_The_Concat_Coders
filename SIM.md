@@ -143,3 +143,17 @@ Predicted outcome: Cold-start seed, /tmp DB, views and static serving work throu
 Observed outcome: worked for the simulation (all checks pass on both entries); `vercel build` itself not tested (login required)
 Supersedes: none
 ---
+
+---
+Date: 2026-12-15 16:31
+Problem: `vercel dev --local` builder install fails with EPERM symlink on Windows
+Model/Domain: opencode/muse-ember-1.1-free / Windows 11, Vercel CLI 69.2.0 (npx), church-admin Vercel verification
+Command: `npx.cmd -y vercel dev --local --port 3103` (repo root)
+Output: `WARNING! Running dev server in local mode without a project setup` then repeated `Error: EPERM: operation not permitted, symlink '...~npm~@emnapi+core...` into `C:\Users\ascen\AppData\Local\com.vercel.cli\Cache\builders-vlt\...`; process exited, nothing listened on 3103
+Expected: Local serverless dev server applying vercel.json rewrites -> api/index.js -> Express app
+Root cause: Creating symlinks for cached builders needs Windows Developer Mode or an elevated/admin token; this shell has neither. The --local mode itself needs no login.
+Fix tried + why: Did not change system settings. Substituted the strongest no-privilege local proofs: (1) cold-start simulation processes requiring both api/index.js entries with VERCEL=1/NODE_ENV=production and a deleted /tmp DB; (2) @vercel/nft nodeFileTrace from both entries asserting express/ejs/schema.sql traced, bundle ~6.1MB, and includeFiles globs (minimatch) covering all 22 view + 8 public files the trace misses from the root entry; (3) relevant-parts validation of both vercel.json files against https://openapi.vercel.sh/vercel.json (full compile blocked: upstream schema mixes draft-04 with newer exclusiveMinimum/items forms and fails Ajv draft-04, draft-07 and 2020-12 alike).
+Predicted outcome: Simulation + NFT coverage proves the rewrite/function/views/static/DB chain that `vercel dev --local` would exercise, minus Vercel's own builder packaging.
+Observed outcome: worked (simulation all-pass on both entries; NFT trace all-pass; schema-relevant checks pass). `vercel dev --local` itself not tested beyond startup (EPERM).
+Supersedes: none
+---
