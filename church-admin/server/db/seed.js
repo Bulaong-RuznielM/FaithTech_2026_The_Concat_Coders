@@ -342,15 +342,21 @@ function resetDemo() {
   });
 }
 
-function createWorkspace({ churchName, name, email, password }) {
+function createWorkspace({ churchName, name, email, password, seedDemo = true, emailVerified = true }) {
   const conn = getDb();
   return tx((c) => {
     const ws = c.prepare('INSERT INTO workspaces (name) VALUES (?)').run(churchName);
     const workspaceId = Number(ws.lastInsertRowid);
-    const user = c.prepare('INSERT INTO users (workspace_id, name, email, password_hash, role) VALUES (?,?,?,?,?)')
-      .run(workspaceId, name, email, hashPassword(password), 'admin');
+    const user = c.prepare('INSERT INTO users (workspace_id, name, email, password_hash, role, email_verified) VALUES (?,?,?,?,?,?)')
+      .run(workspaceId, name, email, hashPassword(password), 'admin', emailVerified ? 1 : 0);
     const userId = Number(user.lastInsertRowid);
-    seedContent(c, workspaceId, userId, { churchName, adminName: name });
+    if (seedDemo) {
+      seedContent(c, workspaceId, userId, { churchName, adminName: name });
+    } else {
+      // Production signup: a real, empty workspace — rooms only, no fake
+      // demo members/events/announcements.
+      insertRooms(c, workspaceId);
+    }
     return { workspaceId, userId };
   });
 }

@@ -26,6 +26,11 @@
     <a class="nav-item <%= active === 'notes' ? 'is-active' : '' %>" href="/app/notes" <%= active === 'notes' ? 'aria-current="page"' : '' %>>
       <%- icon('edit', 20) %><span>Notes</span>
     </a>
+    <% if (user.role === 'admin') { %>
+    <a class="nav-item <%= active === 'settings' ? 'is-active' : '' %>" href="/app/settings/users" <%= active === 'settings' ? 'aria-current="page"' : '' %>>
+      <%- icon('settings', 20) %><span>Team</span>
+    </a>
+    <% } %>
   </nav>
 
   <div class="sidebar-foot">

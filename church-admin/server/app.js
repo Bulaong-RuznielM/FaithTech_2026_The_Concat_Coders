@@ -128,6 +128,18 @@ app.use((req, res, next) => {
   next();
 });
 
+// Role enforcement: viewers are read-only. Mutating requests from a viewer
+// (other than their own logout) are rejected before any router runs.
+app.use((req, res, next) => {
+  if (!MUTATING_METHODS.has(req.method)) return next();
+  if (req.path === '/logout') return next();
+  if (res.locals.user && res.locals.user.role === 'viewer') {
+    if (req.path.startsWith('/api/')) return res.status(403).json({ error: 'Viewers have read-only access' });
+    return res.status(403).type('text').send('Viewers have read-only access.');
+  }
+  return next();
+});
+
 app.use('/', require('./routes/landing'));
 app.use('/', require('./routes/auth'));
 app.use('/app', requireAuth, require('./routes/app'));
@@ -137,6 +149,7 @@ app.use('/app/members', requireAuth, require('./routes/members'));
 app.use('/app/announcements', requireAuth, require('./routes/announcements'));
 app.use('/app/tasks', requireAuth, require('./routes/tasks'));
 app.use('/app/notes', requireAuth, require('./routes/notes'));
+app.use('/app/settings', requireAuth, require('./routes/settings'));
 app.use('/api', requireAuth, require('./routes/api'));
 
 app.use((req, res) => {

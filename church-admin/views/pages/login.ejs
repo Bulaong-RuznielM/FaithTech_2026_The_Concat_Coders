@@ -34,6 +34,26 @@
 </p>
 <% } %>
 
+<% if (production) { %>
+<div class="auth-divider"><span>account help</span></div>
+
+<form class="form" method="post" action="/forgot-password">
+  <label class="field">
+    <span>Forgot your password?</span>
+    <input type="email" name="email" placeholder="you@example.com" autocomplete="email">
+  </label>
+  <button class="btn btn-secondary btn-block" type="submit">Email me a reset link</button>
+</form>
+
+<form class="form" method="post" action="/resend-verification">
+  <label class="field">
+    <span>Verification email expired?</span>
+    <input type="email" name="email" placeholder="you@example.com" autocomplete="email">
+  </label>
+  <button class="btn btn-ghost btn-block" type="submit">Resend verification email</button>
+</form>
+<% } %>
+
 <p class="auth-switch">New here? <a href="/signup">Create a workspace</a></p>
 
 <%- include('../layouts/auth_end') %>

@@ -27,7 +27,29 @@ turning it on in production is itself a startup refusal
 (`productionProblems()` in `server/config.js`, also runnable via
 `npm run check:config`).
 
-## Quick start — Docker (recommended production path)
+## Quick start — one-command setup (easiest)
+
+From the repo root:
+
+```powershell
+# Windows
+powershell -ExecutionPolicy Bypass -File .\production\setup.ps1
+```
+
+```bash
+# Linux / macOS
+./production/setup.sh
+```
+
+The script generates `production/.env` (with `SESSION_SECRET`) on first run,
+then uses Docker Compose when Docker is available (persistent named volume)
+or falls back to native Node with `church-admin/data/production.db`. It
+verifies config, waits for `/healthz` + `/readyz`, and prints the URL.
+Stop with `production/stop.ps1` / `production/stop.sh`. See
+[`../production/README.md`](../production/README.md). The manual paths
+below remain fully supported.
+
+## Quick start — Docker (manual)
 
 Requires Docker. The image runs the app as a non-root user with the SQLite
 file on a named volume:
@@ -125,13 +147,16 @@ confined to `server/db/index.js`).
 - **Single-writer SQLite**: fine for one small church on one host; not a
   horizontally-scaled multi-instance database. For scale or managed
   backups/HA, migrate `server/services/` to Postgres/libSQL (async driver).
-- No email verification or password-reset flow yet (signup is open to
-  anyone who can reach the instance — put it behind your network/TLS
-  posture accordingly, or add verification before public signup).
+- Email verification, password reset, and invites are implemented
+  (single-use hashed tokens), but **delivery needs SMTP** (`SMTP_HOST` etc.
+  in `church-admin/.env`): without it, messages spool to
+  `church-admin/data/mail-outbox.jsonl` for local/operator recovery.
+  Production startup warns loudly when SMTP is unset.
 - No CSRF tokens; mutating requests are Origin/Referer-checked and cookies
   are `SameSite=Lax` (defense in depth, not a token scheme).
-- Roles are stored but only the conflict-override checks `admin`; workspace
-  members otherwise share access. Notes remain per-user.
+- Roles are enforced as admin/member/viewer (viewers read-only; team
+  settings admin-only), but there is no per-object ownership beyond notes
+  (per-user) — workspace members otherwise share access.
 - Login throttling is in-memory per process (15 min window) — adequate for a
   single-instance deployment, not a distributed limiter.
 - Docker image verified by native production-mode runs on this codebase;

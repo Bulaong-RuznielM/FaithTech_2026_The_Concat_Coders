@@ -20,29 +20,32 @@ const COOKIE = 'sid';
 //   Any instance with the same secret can validate it, so logins survive
 //   instance/routing changes. Requires a long random secret in every
 //   environment; without one we never fall back to a guessed/default secret.
-function sign(userId, expiresMs) {
-  return crypto.createHmac('sha256', config.sessionSecret).update(`${userId}.${expiresMs}`).digest('hex');
+function sign(userId, expiresMs, version) {
+  return crypto.createHmac('sha256', config.sessionSecret).update(`${userId}.${expiresMs}.${version}`).digest('hex');
 }
 
 function parseStatelessToken(token) {
   if (!config.sessionSecret || typeof token !== 'string') return null;
   const parts = token.split('.');
-  if (parts.length !== 3) return null;
+  if (parts.length !== 4) return null;
   const userId = Number(parts[0]);
   const expiresMs = Number(parts[1]);
-  if (!Number.isInteger(userId) || !Number.isFinite(expiresMs)) return null;
+  const version = Number(parts[2]);
+  if (!Number.isInteger(userId) || !Number.isFinite(expiresMs) || !Number.isInteger(version) || version < 0) return null;
   let given;
-  try { given = Buffer.from(parts[2], 'hex'); } catch { return null; }
-  const expected = Buffer.from(sign(userId, expiresMs), 'hex');
+  try { given = Buffer.from(parts[3], 'hex'); } catch { return null; }
+  const expected = Buffer.from(sign(userId, expiresMs, version), 'hex');
   if (given.length !== expected.length || !crypto.timingSafeEqual(given, expected)) return null;
   if (expiresMs <= Date.now()) return null;
-  return { userId, expiresMs };
+  return { userId, expiresMs, version };
 }
 
 function createSession(userId) {
   const expires = new Date(Date.now() + config.sessionHours * 3600 * 1000);
   if (config.sessionSecret) {
-    return { id: `${userId}.${expires.getTime()}.${sign(userId, expires.getTime())}`, expires };
+    const row = getDb().prepare('SELECT token_version FROM users WHERE id = ?').get(userId);
+    const version = row ? Number(row.token_version) || 0 : 0;
+    return { id: `${userId}.${expires.getTime()}.${version}.${sign(userId, expires.getTime(), version)}`, expires };
   }
   const db = getDb();
   const id = crypto.randomBytes(32).toString('hex');
@@ -67,13 +70,16 @@ function currentUser(req) {
   const db = getDb();
   const stateless = parseStatelessToken(sid);
   if (stateless) {
-    return db.prepare(
-      `SELECT u.id, u.name, u.email, u.role, u.workspace_id, w.name AS workspace_name,
+    const row = db.prepare(
+      `SELECT u.id, u.name, u.email, u.role, u.workspace_id, u.email_verified, u.token_version, w.name AS workspace_name,
               ? AS session_id, ? AS expires_at
          FROM users u
          JOIN workspaces w ON w.id = u.workspace_id
         WHERE u.id = ?`
     ).get(sid, new Date(stateless.expiresMs).toISOString(), stateless.userId) || null;
+    // A password reset bumps token_version, invalidating all older tokens.
+    if (row && Number(row.token_version) !== stateless.version) return null;
+    return row;
   }
   const row = db.prepare(
     `SELECT u.id, u.name, u.email, u.role, u.workspace_id, w.name AS workspace_name,
