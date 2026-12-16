@@ -12,7 +12,6 @@ This repository is the team workspace for **The Concat Coders** at the **2026 Fa
 
 FaithTech is a global community that brings together technologists and people of faith to build solutions that serve the Church and the wider community. The Metro Manila edition is a local hackathon where teams prototype, design and ship a working solution over the course of the event.
 
-| | |
 |---|---|
 | **Event** | FaithTech Metro Manila Hackathon 2026 |
 | **Team** | The Concat Coders |
