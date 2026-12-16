@@ -1,11 +1,9 @@
 # The Concat Coders — FaithTech 2026 Metro Manila Hackathon
 
-**P.S.** Try to use this until Bobcatnesti reinstalls the whole distro from scratch again:
-
-> https://faithtech.328300.xyz
+> [https://faith-tech-2026-the-concat-coders.vercel.app/](https://faith-tech-2026-the-concat-coders.vercel.app/)
 
 <p align="center">
-  <img src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=https%3A%2F%2Ffaithtech.328300.xyz" alt="FaithTech QR Code" width="200">
+  <img src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=https%3A%2F%2Ffaith-tech-2026-the-concat-coders.vercel.app%2F" alt="FaithTech QR Code" width="200">
 </p>
 
 ## Context
